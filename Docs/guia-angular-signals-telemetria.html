@@ -1,0 +1,202 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arquitetura Frontend Angular Signals &amp; Integração ETL</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --success: #22c55e; --warn: #f59e0b; --border: #334155; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 2rem; line-height: 1.6; }
+    .container { max-width: 960px; margin: 0 auto; }
+    h1 { color: var(--accent); margin-bottom: 0.25rem; }
+    h2 { color: #e2e8f0; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; margin-top: 2rem; }
+    .subtitle { color: var(--muted); margin-bottom: 2rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    pre { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; color: #e2e8f0; }
+    code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.9rem; }
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 1rem 0; }
+    .step { background: #020617; border: 1px solid var(--accent); border-radius: 8px; padding: 0.85rem 1rem; flex: 1; min-width: 200px; }
+    .step strong { display: block; color: var(--accent); margin-bottom: 0.25rem; }
+    .arrow { color: var(--muted); font-weight: bold; font-size: 1.2rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { border: 1px solid var(--border); padding: 0.75rem; text-align: left; }
+    th { background: #020617; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Arquitetura Frontend Angular &amp; Controle de Simulação</h1>
+    <p class="subtitle">Fluxo de inicialização modular, reatividade com Angular Signals e sincronização em tempo real com o backend .NET.</p>
+
+    <div class="card">
+      <h2>1. Cadeia de Inicialização do Angular (NgModule)</h2>
+      <p>Nos templates integrados do Visual Studio com módulos, a renderização da tela inicial segue esta sequência:</p>
+      <div class="flow">
+        <div class="step">
+          <strong>1. main.ts</strong>
+          Ponto de entrada executado pelo navegador; carrega o módulo principal (<code>AppModule</code>).
+        </div>
+        <div class="arrow">&rarr;</div>
+        <div class="step">
+          <strong>2. app-module.ts</strong>
+          Registra o <code>HttpClient</code> e define o componente raiz em <code>bootstrap: [App]</code>.
+        </div>
+        <div class="arrow">&rarr;</div>
+        <div class="step">
+          <strong>3. app.ts + app.html</strong>
+          Componente principal que substitui <code>&lt;app-root&gt;</code> no <code>index.html</code> e consome <code>/api/*</code> via proxy.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Estratégia de Duplo Temporizador com Angular Signals</h2>
+      <p>Para unir resposta visual instantânea na interface e consistência com o servidor, o componente utiliza dois ciclos paralelos:</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Ciclo</th>
+            <th>O que executa</th>
+            <th>Objetivo na Arquitetura</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>A cada 1 segundo</strong> (<code>1000ms</code>)</td>
+            <td><code>segundosRestantes.update(s =&gt; s - 1)</code></td>
+            <td>Decrementa o cronômetro localmente via Signals, atualizando o relógio <code>MM:SS</code> e bloqueando botões automaticamente ao chegar em <code>00:00</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>A cada 5 segundos</strong> (<code>5000ms</code>)</td>
+            <td><code>GET /api/registrosparquet</code> e <code>GET /api/simulacao/status</code></td>
+            <td>Busca os novos registros consolidados pelo ETL Python no Parquet e ressincroniza o tempo exato com o arquivo <code>simulacao.ativa</code> no servidor.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>3. Controle de Simulação via Arquivo de Sinalização (Flag File)</h2>
+      <p>Para permitir que visitantes iniciem ou parem a geração de dados no servidor sem conceder permissão de administrador (<code>sudo</code>) à aplicação web:</p>
+      <ul>
+        <li><strong>Botão Iniciar (<code>POST /api/simulacao/iniciar</code>):</strong> O C# cria <code>Dados/simulacao.ativa</code>; o script Python detecta e inicia a gravação dos <code>.txt</code>.</li>
+        <li><strong>Botão Parar (<code>POST /api/simulacao/parar</code>):</strong> O C# apaga <code>Dados/simulacao.ativa</code>; o Python entra em repouso imediato.</li>
+        <li><strong>Defesa em Profundidade (180s):</strong> Tanto o C# quanto o Python verificam a idade do arquivo <code>simulacao.ativa</code>, encerrando a simulação automaticamente após 3 minutos para proteger o disco do servidor.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>4. Código Completo do Componente (app.ts)</h2>
+      <pre><code>import { Component, OnInit, OnDestroy, inject, signal, computed } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+
+export interface RegistroParquet {
+  id: number;
+  dataHora: string;
+  equipamento: string;
+  sensor: string;
+  grandeza: string;
+  unidade: string;
+  valor: number;
+}
+
+export interface StatusSimulacao {
+  ativa: boolean;
+  segundosRestantes: number;
+  mensagem: string;
+}
+
+@Component({
+  selector: 'app-root',
+  templateUrl: './app.html',
+  standalone: false,
+  styleUrl: './app.css'
+})
+export class App implements OnInit, OnDestroy {
+  private http = inject(HttpClient);
+  private timerRelogio: any;
+  private timerDados: any;
+
+  registros = signal&lt;RegistroParquet[]&gt;([]);
+  segundosRestantes = signal&lt;number&gt;(0);
+  processandoAcao = signal&lt;boolean&gt;(false);
+  erro = signal&lt;string | null&gt;(null);
+
+  simulacaoAtiva = computed(() =&gt; this.segundosRestantes() &gt; 0);
+
+  tempoFormatado = computed(() =&gt; {
+    const total = this.segundosRestantes();
+    const min = Math.floor(total / 60).toString().padStart(2, '0');
+    const seg = (total % 60).toString().padStart(2, '0');
+    return `${min}:${seg}`;
+  });
+
+  ultimosRegistros = computed(() =&gt;
+    [...this.registros()].sort((a, b) =&gt; b.id - a.id).slice(0, 15)
+  );
+
+  resumoSensores = computed(() =&gt; {
+    const mapa = new Map&lt;string, RegistroParquet&gt;();
+    for (const item of this.registros()) {
+      const chave = `${item.equipamento}|${item.sensor}`;
+      const existente = mapa.get(chave);
+      if (!existente || item.id &gt; existente.id) mapa.set(chave, item);
+    }
+    return Array.from(mapa.values()).sort((a, b) =&gt; a.equipamento.localeCompare(b.equipamento));
+  });
+
+  ngOnInit(): void {
+    this.buscarDados();
+    this.sincronizarStatus();
+
+    this.timerRelogio = setInterval(() =&gt; {
+      if (this.segundosRestantes() &gt; 0) this.segundosRestantes.update(s =&gt; s - 1);
+    }, 1000);
+
+    this.timerDados = setInterval(() =&gt; {
+      this.buscarDados();
+      this.sincronizarStatus();
+    }, 5000);
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.timerRelogio);
+    clearInterval(this.timerDados);
+  }
+
+  buscarDados(): void {
+    this.http.get&lt;RegistroParquet[]&gt;('/api/registrosparquet').subscribe({
+      next: (dados) =&gt; { this.registros.set(dados); this.erro.set(null); },
+      error: (err) =&gt; this.erro.set(err.status === 404
+        ? 'Aguardando primeira geração do arquivo dados_campo.parquet...'
+        : 'Erro ao comunicar com a API .NET.')
+    });
+  }
+
+  sincronizarStatus(): void {
+    this.http.get&lt;StatusSimulacao&gt;('/api/simulacao/status').subscribe({
+      next: (res) =&gt; this.segundosRestantes.set(res.segundosRestantes)
+    });
+  }
+
+  iniciarSimulacao(): void {
+    this.processandoAcao.set(true);
+    this.http.post&lt;StatusSimulacao&gt;('/api/simulacao/iniciar', {}).subscribe({
+      next: (res) =&gt; { this.segundosRestantes.set(res.segundosRestantes); this.processandoAcao.set(false); },
+      error: () =&gt; this.processandoAcao.set(false)
+    });
+  }
+
+  pararSimulacao(): void {
+    this.processandoAcao.set(true);
+    this.http.post&lt;StatusSimulacao&gt;('/api/simulacao/parar', {}).subscribe({
+      next: () =&gt; { this.segundosRestantes.set(0); this.processandoAcao.set(false); },
+      error: () =&gt; this.processandoAcao.set(false)
+    });
+  }
+}</code></pre>
+    </div>
+  </div>
+</body>
+</html>

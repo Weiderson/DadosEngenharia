@@ -1,0 +1,50 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Angular
+node_modules/
+.angular/
+dist/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Dados gerados em execução
+DadosEngenharia.Server/Dados/entrada/*
+DadosEngenharia.Server/Dados/processados/*
+DadosEngenharia.Server/Dados/quarentena/
+DadosEngenharia.Server/Dados/*.parquet
+DadosEngenharia.Server/Dados/*.online
+
+DadosEngenharia.Server/Dados/simulacao.ativa
+Scripts_ETL/.controle/
+DadosEngenharia.Server/Dados/.simulacao.lock
+DadosEngenharia.Server/Dados/.processamento.lock
+DadosEngenharia.Server/Dados/simulacao.ativa.tmp
+DadosEngenharia.Server/Dados/simulacao.restante
+DadosEngenharia.Server/Dados/simulacao.restante.tmp
+DadosEngenharia.Server/Dados/simulacao.saldo
+
+# Resultados de testes, cobertura e temporários
+TestResults/
+*.trx
+coverage/
+.pytest_cache/
+*.tmp
+*.bak
+
+# Instruções locais de agentes (mantidas exclusivamente fora do repositório público)
+.agents/
+
+# Credenciais e configurações locais sensíveis
+.env
+.env.*
+!.env.docker.example
+appsettings.Local.json
+DadosEngenharia.Server/appsettings.Local.json

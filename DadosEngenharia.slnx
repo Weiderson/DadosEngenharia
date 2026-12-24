@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Scripts/" />
+  <Project Path="dadosengenharia.client/dadosengenharia.client.esproj" DisplayName="DadosEngenharia.client">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="DadosEngenharia.Server/DadosEngenharia.Server.csproj" />
+  <Project Path="DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj" />
+</Solution>

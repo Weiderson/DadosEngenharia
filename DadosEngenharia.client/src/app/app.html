@@ -1,0 +1,138 @@
+<div class="painel-container">
+  <header class="cabecalho">
+    <div>
+      <h1>Telemetria Industrial &bull; Pipeline ETL</h1>
+      <p class="subtitulo">Python (Polars) &rarr; Parquet &rarr; ASP.NET Core &rarr; Angular Signals</p>
+    </div>
+
+    <div class="controles-simulacao">
+      @for (servico of servicos(); track servico.nome) {
+        <div class="status-badge" [class.ativo]="servico.online"
+             [class.falha]="servico.online === false" [class.espera]="servico.online == null">
+          <span class="indicador"></span>
+          <span>{{ servico.nome }}: <strong>{{ servico.online == null ? 'Verificando' : servico.online ? 'Online' : 'Offline' }}</strong></span>
+        </div>
+      }
+      <div class="status-badge" [class.ativo]="simulacaoAtiva()" [class.espera]="pausada() || !status()">
+        <span class="indicador"></span>
+        @if (!status()) {
+          <span>Simulação · {{ falhaApi() ? 'Sem conexão' : 'Verificando' }}</span>
+        } @else if (simulacaoAtiva()) {
+          <span>Em execução · <strong>{{ tempoFormatado() }}</strong></span>
+        } @else if (pausada()) {
+          <span>Pausada por falha · <strong>{{ tempoFormatado() }}</strong></span>
+        } @else {
+          <span>Simulação {{ status()?.estado === 'concluida' ? 'concluída' : 'parada' }}</span>
+        }
+      </div>
+
+      @if (podeOperar()) {
+        <button class="btn btn-iniciar"
+                (click)="executar('iniciar')"
+                [disabled]="!servicoOnline() || simulacaoAtiva() || processandoAcao()">
+          &#9654; Iniciar Simulação
+        </button>
+
+        <button class="btn btn-parar"
+                (click)="executar('parar')"
+                [disabled]="(!simulacaoAtiva() && !pausada()) || processandoAcao()">
+          &#9632; Parar Simulação
+        </button>
+
+        <button class="btn btn-limpar"
+                (click)="limparDados()"
+                [disabled]="!status() || simulacaoAtiva() || processandoAcao()">
+          &#128465; Limpar Dados
+        </button>
+      } @else {
+        <div class="status-badge">
+          <span>Perfil Visitante · <strong>Somente leitura</strong></span>
+        </div>
+      }
+    </div>
+  </header>
+
+  @if (falhaApi()) {
+    <div class="alerta-offline" role="alert">Sem conexão com a API. Tentando verificar os serviços novamente.</div>
+  } @else if (status() && !servicoOnline()) {
+    <div class="alerta-offline" role="alert">
+      <strong>{{ status()?.mensagem }}</strong>
+      {{ pausada() ? (podeOperar() ? 'Use Parar Simulação para cancelar a retomada.' : 'Apenas o perfil Operador pode cancelar a retomada.') : 'Início bloqueado.' }}
+    </div>
+  } @else if (erro()) {
+    <div class="alerta-info">{{ erro() }}</div>
+  }
+
+  @if (avisoLimpeza()) {
+    <div class="alerta-offline" role="alert">{{ avisoLimpeza() }}</div>
+  }
+
+  <!-- Cards clicáveis com a última leitura de cada sensor -->
+  <section class="cards-grid">
+    @for (item of resumoSensores(); track chaveSerie(item)) {
+    <div class="sensor-card"
+         [class.selecionado]="serieSelecionada() === chaveSerie(item)"
+         (click)="selecionarSerie(chaveSerie(item))">
+      <div class="card-topo">
+        <span class="equipamento">{{ item.equipamento }}</span>
+        <span class="grandeza">{{ item.grandeza }}</span>
+      </div>
+      <div class="sensor-nome">{{ item.sensor }}</div>
+      <div class="valor-destaque">
+        @if (item.valor != null) {
+          {{ formatarNumero(item.valor) }} <span class="unidade">{{ item.unidade }}</span>
+        } @else {
+          —
+        }
+      </div>
+      <div class="data-hora">Atualizado: {{ item.dataHora | date:'dd/MM/yyyy HH:mm:ss' }}</div>
+    </div>
+    }
+  </section>
+
+  <!-- Gráfico de Linha em Tempo Real (Chart.js + Signals) -->
+  <app-grafico-telemetria
+    [resumoSensores]="resumoSensores()"
+    [serieSelecionada]="serieSelecionada()"
+    [pontos]="dadosGrafico()"
+    (serieAlterada)="selecionarSerie($event)" />
+
+  <!-- Tabela com os últimos 15 registros consolidados no Parquet -->
+  <section class="tabela-secao">
+    <div class="tabela-header">
+      <h2>Últimas Leituras Processadas (Total na janela 24h: {{ totalRegistros() }})</h2>
+      <button class="btn-refresh" (click)="buscarDados()">Atualizar agora</button>
+    </div>
+
+    <div class="tabela-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Data / Hora</th>
+            <th>Equipamento</th>
+            <th>Sensor</th>
+            <th>Grandeza</th>
+            <th class="direita">Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (reg of ultimosRegistros(); track reg.id) {
+          <tr>
+            <td class="mono">#{{ reg.id }}</td>
+            <td>{{ reg.dataHora | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+            <td><strong>{{ reg.equipamento }}</strong></td>
+            <td>{{ reg.sensor }}</td>
+            <td>{{ reg.grandeza }}</td>
+            <td class="direita valor-tabela">{{ formatarMedicao(reg.valor, reg.unidade) }}</td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="6" class="vazio">Nenhum dado carregado ainda. Clique em "Iniciar Simulação".</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

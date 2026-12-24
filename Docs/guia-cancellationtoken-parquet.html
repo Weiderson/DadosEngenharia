@@ -1,0 +1,113 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CancellationToken e Leitura Assíncrona de Parquet no ASP.NET Core</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --success: #22c55e; --warn: #f59e0b; --border: #334155; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 2rem; line-height: 1.6; }
+    .container { max-width: 920px; margin: 0 auto; }
+    h1 { color: var(--accent); margin-bottom: 0.25rem; }
+    h2 { color: #e2e8f0; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; margin-top: 2rem; }
+    .subtitle { color: var(--muted); margin-bottom: 2rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    pre { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; color: #e2e8f0; }
+    code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.92rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { border: 1px solid var(--border); padding: 0.75rem; text-align: left; }
+    th { background: #020617; color: var(--accent); }
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 1rem 0; }
+    .step { background: #020617; border: 1px solid var(--accent); border-radius: 8px; padding: 0.75rem 1rem; flex: 1; min-width: 180px; }
+    .step strong { display: block; color: var(--accent); margin-bottom: 0.25rem; }
+    .arrow { color: var(--muted); font-weight: bold; font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>CancellationToken e Leitura Segura de Parquet</h1>
+    <p class="subtitle">Como o Kestrel monitora o socket TCP e por que o token atua na desserialização e não na abertura do FileStream.</p>
+
+    <div class="card">
+      <h2>1. O Fluxo do Socket TCP até o Código C#</h2>
+      <p>Quando você declara <code>CancellationToken ct</code> em uma Action do Controller, o ASP.NET Core injeta automaticamente o <code>HttpContext.RequestAborted</code> ligado à conexão de rede do cliente:</p>
+      <div class="flow">
+        <div class="step">
+          <strong>1. Navegador (Cliente)</strong>
+          Usuário fecha a aba ou cancela a requisição HTTP.
+        </div>
+        <div class="arrow">&rarr;</div>
+        <div class="step">
+          <strong>2. Socket TCP (SO)</strong>
+          Placa de rede recebe pacote de encerramento (FIN / RST).
+        </div>
+        <div class="arrow">&rarr;</div>
+        <div class="step">
+          <strong>3. Servidor Kestrel</strong>
+          Dispara <code>ct.IsCancellationRequested = true</code> no mesmo milissegundo.
+        </div>
+        <div class="arrow">&rarr;</div>
+        <div class="step">
+          <strong>4. ParquetSerializer</strong>
+          Interrompe o loop de leitura do disco e libera CPU/RAM.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Por que o Token vai no ParquetSerializer e não no FileStream?</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Etapa no Código</th>
+            <th>O que realmente faz</th>
+            <th>Recebe CancellationToken?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>new FileStream(...)</code></td>
+            <td>Apenas abre o ponteiro (<em>handle</em>) do arquivo no Windows/Linux. Leva microssegundos e não lê nenhum byte ainda.</td>
+            <td><strong>Não.</strong> É apenas a abertura do descritor de arquivo.</td>
+          </tr>
+          <tr>
+            <td><code>ParquetSerializer.DeserializeAsync(..., ct)</code></td>
+            <td>Executa várias chamadas internas de <code>str.ReadAsync(..., ct)</code>, descompacta colunas e instancia os objetos na RAM.</td>
+            <td><strong>Sim.</strong> É onde ocorre todo o trabalho pesado de I/O e CPU.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>3. Implementação Final Pronto para Produção (AWS Lightsail)</h2>
+      <p>Combina abertura compartilhada (<code>FileShare.ReadWrite | FileShare.Delete</code>) para não conflitar com o <code>os.replace()</code> do Python e cancelamento cooperativo via <code>CancellationToken</code>:</p>
+      <pre><code>[HttpGet]
+public async Task&lt;IActionResult&gt; GetRegistros(CancellationToken ct)
+{
+    var origemArquivo = Path.Combine(_webHostEnvironment.ContentRootPath, "Dados", "dados_campo.parquet");
+
+    if (!System.IO.File.Exists(origemArquivo))
+    {
+        return NotFound("Arquivo Parquet não encontrado.");
+    }
+
+    // Abre apenas o ponteiro permitindo que o Python substitua o arquivo simultaneamente
+    await using var str = new FileStream(
+        origemArquivo,
+        FileMode.Open,
+        FileAccess.Read,
+        FileShare.ReadWrite | FileShare.Delete,
+        bufferSize: 4096,
+        useAsync: true
+    );
+
+    // Lê os blocos do disco e descompacta; interrompe imediatamente se o socket TCP cair
+    var resultado = await ParquetSerializer.DeserializeAsync&lt;RegistrosParquet&gt;(str, cancellationToken: ct);
+    return Ok(resultado.Data);
+}</code></pre>
+    </div>
+  </div>
+</body>
+</html>

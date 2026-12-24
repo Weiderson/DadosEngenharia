@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>GitHub Actions, SonarQube Cloud e GHCR · DadosEngenharia</title>
+  <link rel="stylesheet" href="assets/manual.css">
+  <style>
+    main.home{display:block}
+    .chapter{max-width:860px;margin:auto}
+    .chapter section{padding:14px 0 24px;border-bottom:1px solid var(--line)}
+    .chapter pre{overflow:auto;background:#06101a;padding:16px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #22384c}
+    .chapter code{overflow-wrap:anywhere}
+    .fluxo-card{margin:18px 0;padding:18px;border:1px solid #92b5de;border-radius:14px;background:#eff6ff;color:#15385b}
+    .fluxo-card strong{display:block;font-size:1.05rem;margin-bottom:8px;color:#15385b}
+    .fluxo-card a{color:#135298;text-decoration:underline;font-weight:600}
+    .fluxo-wrap{overflow-x:auto;margin:12px 0}
+    .fluxo-wrap svg{display:block;width:100%;min-width:475px;max-width:600px;margin:auto;font:17px system-ui;fill:#183450;text-anchor:middle}
+    footer{padding:30px 0}
+    @media(max-width:540px){.fluxo-card{padding:12px}}
+  </style>
+</head>
+<body id="top" class="g0">
+<header>
+  <div>
+    <div class="brand"><i><u></u><u></u><u></u></i>DadosEngenharia</div>
+    <nav><a href="index.html">Central</a> <a href="01-Arquitetura.html">Arquitetura</a> <a href="02-Capacidade-EC2.html">EC2</a> <a href="04-Deploy.html">Deploy</a></nav>
+  </div>
+</header>
+<main class="home">
+  <div class="chapter">
+    <div class="hero">
+      <div class="tag">Guia 03 / 07 · Planejamento CI/CD · 24 dez 2026</div>
+      <h1>GitHub Actions, SonarQube Cloud e GHCR</h1>
+      <p>Fluxo planejado para compilar, testar, analisar qualidade e publicar imagens fora da instância de produção, com duas branches permanentes (<code>main</code> e <code>develop</code>).</p>
+    </div>
+
+    <section id="fluxo-entrega">
+      <div class="fluxo-card">
+        <strong>Homologação e produção · Proposta planejada (workflows ainda não criados)</strong>
+        <div class="fluxo-wrap">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1150" role="img" aria-labelledby="titulo-fluxo">
+            <title id="titulo-fluxo">Do desenvolvimento à produção. Se a análise reprovar, corrigir o código na branch e repetir a validação.</title>
+            <defs><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#425975"/></marker></defs>
+            <rect x="31" y="6" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="37">Desenvolvimento local</text><path d="M200 56v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+            <rect x="31" y="82" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="113">Branch feature/* ou fix/*</text><path d="M200 132v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+            <rect x="31" y="158" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="189">Pull request para develop</text><path d="M200 208v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+            <rect x="31" y="234" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="265">GitHub Actions</text><path d="M200 284v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+            <rect x="31" y="310" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="341">Testes .NET, Angular e Python</text><path d="M200 360v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+            <rect x="31" y="386" width="338" height="50" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.7"/><text x="200" y="417">SonarQube Cloud</text><path d="M200 436v24" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+            <rect x="31" y="634" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="665">Integrar em develop</text><path d="M200 684v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+            <rect x="31" y="710" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="741">Build Docker e publicação no GHCR</text><path d="M200 760v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+            <rect x="31" y="786" width="338" height="50" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.7"/><text x="200" y="817">Homologação em Docker</text><path d="M200 836v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+            <rect x="31" y="862" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="893">Testes de integração</text><path d="M200 912v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+            <rect x="31" y="938" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="969">Pull request para main</text><path d="M200 988v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+            <rect x="31" y="1014" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="1045">Aprovação manual</text><path d="M200 1064v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+            <rect x="31" y="1090" width="338" height="50" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.7"/><text x="200" y="1121">Produção na AWS EC2</text>
+            <path d="M200 462L350 528L200 594L50 528Z" fill="#fff7df" stroke="#b7801e" stroke-width="2"/>
+            <text x="200" y="523" font-weight="600">Quality Gate</text><text x="200" y="545">aprovado?</text>
+            <path d="M350 528H427" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/><rect x="429" y="503" width="162" height="50" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.7"/><text x="510" y="534">Corrigir código</text><path d="M510 503V107H370" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+            <text x="388" y="516" fill="#b42318" font-weight="700">Não</text>
+            <path d="M200 594V633" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/><text x="229" y="620" fill="#14783d" font-weight="700">Sim</text>
+          </svg>
+        </div>
+        <a href="Fluxo-Homologacao-Producao.html">Ver fluxograma dedicado e critérios de aprovação →</a>
+      </div>
+    </section>
+
+    <section id="s0">
+      <h2>1. Revisar o projeto local</h2>
+      <p>Na raiz do repositório, confira a branch ativa (<code>develop</code> ou <code>feature/*</code>), os arquivos alterados e certifique-se de que credenciais e arquivos de runtime não foram rastreados:</p>
+      <pre><code>git branch --show-current
+git status --short --untracked-files=all
+git diff --check</code></pre>
+      <p>Revise <code>appsettings.Production.json</code> e <code>.env.docker.example</code> antes de publicar. Exclua credenciais, arquivos de simulação e ambientes virtuais das imagens e do repositório.</p>
+    </section>
+
+    <section id="s1">
+      <h2>2. Validação contínua e SonarQube Cloud</h2>
+      <p>Plano para o workflow de CI em pull requests para <code>develop</code> e <code>main</code>: executar Gitleaks, <code>dotnet test DadosEngenharia.Server.Tests</code> com Cobertura (39 testes), <code>npm ci</code> + <code>ng test --watch=false</code> (26 testes) + <code>ng build</code> + <code>npm audit</code>, auditoria NuGet e <code>pip-audit</code>, suítes Python isoladas e análise no <strong>SonarQube Cloud</strong> com Quality Gate obrigatório.</p>
+    </section>
+
+    <section id="s2">
+      <h2>3. Publicação no GHCR e homologação temporária</h2>
+      <p>Os Dockerfiles multi-stage (<code>DadosEngenharia.Server/Dockerfile</code> e <code>Scripts_ETL/Dockerfile</code>) já foram validados no Linux. No pipeline planejado, após a integração em <code>develop</code>, as imagens <code>web</code> e <code>etl</code> serão publicadas no <strong>GHCR</strong> com tags vinculadas ao commit e digests imutáveis (<code>@sha256:...</code>), seguindo para homologação temporária com <code>compose.yaml</code> no próprio runner Linux.</p>
+    </section>
+
+    <section id="s3">
+      <h2>4. Promoção controlada para produção</h2>
+      <p>A promoção de <code>develop</code> para <code>main</code> exigirá pull request validado e aprovação manual no GitHub Environment de produção, reutilizando as mesmas imagens homologadas por digest — sem recompilar na instância EC2 e preservando a versão anterior para reversão rápida.</p>
+    </section>
+
+    <footer><a href="index.html">Central</a> · <a href="04-Deploy.html">Docker, deploy e reversão →</a></footer>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# Falso positivo individualmente confirmado durante auditoria de publicação pública (Etapa 9):
+# DadosEngenharia.client/aspnetcore-https.js (linha 2): import nativo require('crypto') do template ASP.NET Core SPA.
+DadosEngenharia.client/aspnetcore-https.js:generic-api-key:2

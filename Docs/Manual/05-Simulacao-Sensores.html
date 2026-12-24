@@ -1,0 +1,390 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simulação dos sensores · DadosEngenharia</title><link rel="stylesheet" href="assets/manual.css"><style>main.home{display:block}.chapter{max-width:850px;margin:auto}.chapter section{padding:12px 0 22px;border-bottom:1px solid var(--line)}.chapter pre{overflow:auto;background:#06101a;padding:16px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}.tile[hidden]{display:none}.chapter code{overflow-wrap:anywhere}.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}footer{padding:30px 0}th,td{padding:10px;text-align:left;border-bottom:1px solid #30475b}th{color:#64e5bb}button{padding:10px;color:#08131e;background:#64e5bb;border:0;border-radius:6px;cursor:pointer}input{accent-color:#64e5bb}</style><body id="top" class="g0"><header><div><div class="brand"><i><u></u><u></u><u></u></i>DadosEngenharia</div><nav><a href="index.html">Central</a> <a href="02-Capacidade-EC2.html">EC2</a> <a href="04-Deploy.html">Deploy</a></nav></div></header><main class="home"><div class="chapter"><div class="hero"><div class="tag">Guia 05 / 07 · 18 dez 2026</div><h1>Simulação dos sensores</h1><p>Ajuste o ritmo e o ponto de partida de cada curva no arquivo sensores.json.</p></div><section id="s0"><h2>Como a leitura chega ao gráfico</h2><p>O coletor Python usa NumPy para simular as medições. A cada dois segundos, sorteia três dos cinco sensores e grava um TXT. O ETL usa Polars para relacionar os dados e remover duplicatas. O NumPy calcula o desvio antes da gravação no Parquet. A API entrega os registros ao Angular, que usa Chart.js para desenhar até 30 leituras da combinação de equipamento e sensor escolhida.</p><p>O contador de ciclos avança para todos os sensores, mesmo para os que ficaram fora do sorteio. Por isso, 30 leituras podem cobrir mais de um minuto. O gráfico do painel espaça as amostras igualmente. Confira os horários para identificar pausas.</p></section><section id="s1"><h2>Parâmetros da demonstração</h2><p>Os números abaixo são fictícios. Para reproduzir um equipamento real, compare medições de campo, unidades, cadência de amostragem e relações entre grandezas. O período estimado considera ciclos de dois segundos.</p><div style="overflow:auto"><table><thead><tr><th>Equipamento</th><th>Sensor</th><th>Unidade</th><th>Base</th><th>Amplitude</th><th>Ruído</th><th>rad/ciclo</th><th>Fase</th><th>Período</th></tr></thead><tbody><tr><td>Forno 01</td><td>Termopar Superior (TT-01)</td><td>°C</td><td>1465,0</td><td>35,0</td><td>1,8</td><td>0,15</td><td>0°</td><td>83,8 s</td></tr><tr><td>Forno 01</td><td>Manômetro Câmara (PT-01)</td><td>bar</td><td>1,45</td><td>0,25</td><td>0,03</td><td>0,45</td><td>45°</td><td>27,9 s</td></tr><tr><td>Forno 02</td><td>Termopar Porta (TT-02)</td><td>°C</td><td>1425,0</td><td>30,0</td><td>1,5</td><td>0,22</td><td>90°</td><td>57,1 s</td></tr><tr><td>Compressor Principal</td><td>Medidor Vazão (FT-01)</td><td>m³/h</td><td>128,0</td><td>12,0</td><td>0,9</td><td>0,3</td><td>120°</td><td>41,9 s</td></tr><tr><td>Linha de Envase</td><td>Analisador Energia (ET-01)</td><td>kW</td><td>365,0</td><td>35,0</td><td>2,5</td><td>0,25</td><td>180°</td><td>50,3 s</td></tr></tbody></table></div><p>O coletor lê <a href="../../Scripts_ETL/sensores.json">sensores.json</a> na inicialização. Esta tabela registra a configuração de referência de 18/12/2026.</p></section><section id="s2"><h2>O que muda a forma da curva</h2><pre>ângulo = ciclo × frequência + fase × π / 180
+valor = base + amplitude × seno(ângulo) + ruído aleatório</pre>
+<p><b>Base</b> é o centro da oscilação. <b>Amplitude</b> é a distância entre esse centro e um extremo da onda sem ruído. O campo <code>ruido</code> define o desvio padrão da variação aleatória de média zero. Uma leitura pode ultrapassar a faixa da onda.</p>
+<p><b>Frequência angular</b> indica quantos radianos a onda avança por ciclo. Aumentar <code>frequencia_rad_por_ciclo</code> encurta o período da onda. <b>Fase</b> desloca o início da curva. O NumPy converte <code>fase_graus</code> com <code>np.deg2rad</code>.</p>
+<p>Antes, todos avançavam 0,35 radiano por ciclo com a mesma fase. Agora o TT-01 completa uma oscilação em aproximadamente 84 segundos e o TT-02 em 57 segundos. O primeiro TXT usa o ciclo 1. Parar pelo painel pausa o contador e reiniciar o Python o reinicia.</p></section><section id="s3"><h2>Experimente os dois termopares</h2><p>O TT-01 fica fixo em azul. Ajuste o TT-02 em verde para comparar 120 segundos de simulação sem ruído nem sorteio. Os controles só alteram esta prévia.</p>
+<svg viewBox="0 0 640 260" style="width:100%;background:#091725" role="img" aria-label="Temperatura dos dois fornos ao longo de 120 segundos"><g id="eixos" fill="#c6d6e5" font-size="13"></g><g fill="none" stroke-width="2.8"><path id="tt1" stroke="#88c7ff"/><path id="tt2" stroke="#64e5bb" stroke-dasharray="7 3"/></g></svg>
+<p><span style="color:#88c7ff">━ TT-01 · Forno 01</span>　<span style="color:#64e5bb">┄ TT-02 · Forno 02</span></p>
+<label>Frequência do TT-02 <input id="freq" type="range" min="0.05" max="0.60" step="0.01" value="0.22"></label><br>
+<label>Fase do TT-02 <input id="fase" type="range" min="0" max="360" value="90"></label><p><output id="resultado"></output></p><button id="reset">Restaurar valores iniciais</button></section><section id="s4"><h2>Como alterar e conferir</h2><ol><li>Pare a simulação no painel e encerre o terminal Python com Ctrl+C. Se você iniciou o projeto pelo gerenciador, ele encerra o coletor e o ETL juntos.</li><li>Abra <code>Scripts_ETL/sensores.json</code>. Para experimentar, mude a frequência do TT-02 de <code>0.22</code> para <code>0.30</code>. Use ponto decimal no JSON. Mantenha a fase em 90 graus e salve em UTF-8.</li><li>Na raiz do projeto, execute o comando abaixo. Se o painel estiver fechado, execute o segundo comando em outro terminal.</li></ol>
+<pre>.\Scripts_ETL\iniciar.ps1 -UsarPythonLocal</pre><pre>.\iniciar-app.ps1</pre>
+<p>O primeiro comando usa o Python local com NumPy e Polars já instalados. Para preparar o ambiente virtual, execute o primeiro comando sem <code>-UsarPythonLocal</code>.</p>
+<p>Abra o <a href="http://127.0.0.1:63905">painel local</a>, aguarde os dois serviços online e inicie a simulação. Selecione Forno 02 e confira os horários novos. O período esperado cai para cerca de 42 segundos. As leituras antigas permanecem até saírem da janela. Para desfazer, restaure <code>0.22</code> e reinicie os scripts Python.</p>
+<p><b>Se o coletor não iniciar</b>, consulte o terminal. Mantenha pelo menos três sensores, pares únicos de equipamento e sensor, frequência positiva, amplitude e ruído não negativos. Evite aspas, ponto e vírgula e quebras de linha nos nomes. Para publicar o coletor, inclua o JSON e <code>heartbeat.py</code> ao lado do script.</p></section><section id="s5"><h2>Do simulador à API de campo</h2>
+<p>O JSON é um formato de dados. Hoje o coletor lê o cadastro e os parâmetros do arquivo local <code>sensores.json</code> e usa o NumPy para gerar os valores. A integração com uma API de campo é uma possibilidade futura.</p>
+<p><b>Cadastro dos sensores.</b> Uma API ou um banco de dados poderia fornecer equipamento, identificação do sensor, unidade, tag e intervalo de aquisição. O coletor ainda poderia simular as leituras se recebesse também os parâmetros da onda.</p>
+<p><b>Medições reais.</b> Uma API industrial poderia entregar o valor observado e o horário da medição. Nesse caso, o coletor usaria o valor recebido diretamente, sem aplicar seno ou ruído. Exemplo de resposta fictícia para uma leitura do forno:</p>
+<pre>{
+  "equipamento": "Forno 01",
+  "sensor": "TT-01",
+  "grandeza": "Temperatura",
+  "unidade": "°C",
+  "valor": 1468.52,
+  "dataHora": "2026-12-18T16:30:00-03:00"
+}</pre>
+<p><b>Como aproveitar o ETL atual.</b> O coletor validaria os campos e a unidade, converteria o horário para o fuso usado pelo ETL e associaria a tag TT-01 ao nome já cadastrado. Assim, a leitura continuaria na mesma série do painel. Para um ETL configurado em UTC−03:00, o TXT ficaria assim:</p>
+<pre>DataHora;Equipamento;Sensor;Grandeza;Unidade;Valor
+2026-12-18 16:30:00;Forno 01;Termopar Superior (TT-01);Temperatura;°C;1468.52</pre>
+<p>O coletor publicaria o TXT completo na pasta <code>entrada</code>. Mantido esse formato, o ETL, o Parquet, a API .NET e o painel Angular poderiam continuar funcionando. Se o mesmo sensor enviar várias leituras por segundo, será preciso ajustar a precisão do horário e a deduplicação para evitar perda de medições.</p></section>
+<section id="integracao-lambda">
+
+<h2>Simulação de sensores — do JSON ao gráfico</h2>
+
+<p>O arquivo sensores.json contém os parâmetros de referência
+utilizados pelo simulador para reproduzir o comportamento
+de equipamentos industriais.</p>
+
+<h3>1. Configuração dos sensores</h3>
+
+<p>Exemplo didático no formato real (array JSON na raiz, conforme <code>Scripts_ETL/sensores.json</code>).</p>
+
+<pre><code>[
+  {
+    "equipamento": "EQ-01",
+    "sensor": "TT-01",
+    "grandeza": "Temperatura",
+    "unidade": "°C",
+    "base": 80,
+    "amplitude": 5,
+    "frequencia_rad_por_ciclo": 0.35,
+    "fase_graus": 30,
+    "ruido": 0.5
+  }
+]</code></pre>
+
+<table>
+<tr><th>Parâmetro</th><th>Finalidade</th></tr>
+<tr><td>base</td><td>Valor central da medição.</td></tr>
+<tr><td>amplitude</td><td>Intensidade da oscilação.</td></tr>
+<tr><td>frequencia_rad_por_ciclo</td><td>Velocidade angular por ciclo.</td></tr>
+<tr><td>fase_graus</td><td>Ângulo inicial da curva.</td></tr>
+<tr><td>ruido</td><td>Desvio padrão da variação aleatória.</td></tr>
+</table>
+
+<h3>2. Leitura do arquivo JSON</h3>
+
+<p>O módulo json do Python transforma o conteúdo do arquivo
+em estruturas que podem ser manipuladas pelo programa.</p>
+
+<pre><code>import json
+import numpy as np
+from pathlib import Path
+
+arquivo = Path(__file__).with_name("sensores.json")
+
+with open(arquivo, "r", encoding="utf-8-sig") as f:
+    sensores = json.load(f)</code></pre>
+
+<h3>3. Extração dos campos</h3>
+
+<pre><code>for sensor in sensores:
+    equipamento = sensor["equipamento"]
+    identificador = sensor["sensor"]
+    base = sensor["base"]
+    amplitude = sensor["amplitude"]
+    frequencia = sensor["frequencia_rad_por_ciclo"]
+    fase = sensor["fase_graus"]
+    ruido = sensor["ruido"]</code></pre>
+
+<p>Cada equipamento pode possuir parâmetros próprios,
+permitindo gerar curvas independentes.</p>
+
+<h3>4. NumPy e geração das medições</h3>
+
+<p>NumPy significa Numerical Python. Sua pronúncia
+aproximada é Nâm-pai. É uma biblioteca utilizada para
+operações matemáticas e computação numérica.</p>
+
+<pre><code>def gerar_medicao(sensor, ciclo):
+
+    base = sensor["base"]
+    amplitude = sensor["amplitude"]
+    frequencia = sensor["frequencia_rad_por_ciclo"]
+
+    fase = np.deg2rad(sensor["fase_graus"])
+    angulo = frequencia * ciclo + fase
+
+    oscilacao = amplitude * np.sin(angulo)
+    ruido = np.random.normal(0, sensor["ruido"])
+
+    valor = base + oscilacao + ruido
+
+    return round(float(valor), 2)</code></pre>
+
+<p><strong>Fórmula matemática</strong></p>
+
+<pre>Valor = Base + Amplitude × seno(Ângulo) + Ruído</pre>
+
+<p>Para uma base de 80 °C e amplitude de 5 °C,
+a curva oscila entre 75 °C e 85 °C antes da aplicação
+do ruído. A variação aleatória pode ultrapassar esses limites.</p>
+
+<p>O número do ciclo deve avançar a cada rodada para
+produzir a evolução temporal da curva.</p>
+
+<h3 id="enriquecimento">5. Transformação com Polars e NumPy</h3>
+<p>O campo <code>base</code> de <code>sensores.json</code> é o centro da oscilação simulada. Ele serve como referência fixa, sem adicionar a senoide nem o ruído do coletor. O desvio mede a diferença com sinal na unidade da leitura. Não é uma porcentagem nem o desvio padrão do ruído.</p>
+<ol>
+<li>Para cada lote de TXT, o ETL lê o catálogo ao lado de <code>processar_dados_campo.py</code>. Mantenha o mesmo catálogo disponível para o coletor e o ETL.</li>
+<li>O Polars faz uma junção à esquerda por <code>Equipamento</code> e <code>Sensor</code>. A medição permanece mesmo sem correspondência. Uma chave repetida no catálogo é ambígua e não multiplica as linhas.</li>
+<li>Para uma chave única, com unidade coincidente e base numérica finita, o ETL grava a base em <code>ValorReferencia</code>. Zero é uma referência válida.</li>
+<li>O NumPy subtrai os vetores de medições e referências. O Parquet recebe duas colunas Float64 anuláveis. O ETL preserva <code>Valor</code> e não arredonda novamente o resultado.</li>
+</ol>
+<pre><code>ValorReferencia = base
+DesvioReferencia = Valor − ValorReferencia
+
+desvios = np.subtract(dados["Valor"].to_numpy(), dados["ValorReferencia"].to_numpy())</code></pre>
+<p>Exemplos de cálculo com bases do catálogo. As leituras são ilustrativas e os resultados estão formatados para exibição.</p>
+<div style="overflow:auto"><table>
+<thead><tr><th>Equipamento e sensor</th><th>Unidade</th><th>Valor</th><th>ValorReferencia</th><th>DesvioReferencia</th></tr></thead>
+<tbody>
+<tr><td>Forno 01 · Termopar Superior (TT-01)</td><td>°C</td><td>1.467,50</td><td>1.465,00</td><td>+2,50</td></tr>
+<tr><td>Forno 01 · Manômetro Câmara (PT-01)</td><td>bar</td><td>1,32</td><td>1,45</td><td>−0,13</td></tr>
+<tr><td>Forno 02 · Termopar Porta (TT-02)</td><td>°C</td><td>1.425,00</td><td>1.425,00</td><td>0,00</td></tr>
+<tr><td>Sensor não cadastrado</td><td>°C</td><td>80,20</td><td>null</td><td>null</td></tr>
+</tbody></table></div>
+<p><b>Referência ausente.</b> Se o catálogo não puder ser lido, o ETL registra um aviso e processa o lote. Uma referência ausente, duplicada, inválida ou com outra unidade deixa as duas colunas nulas. Se apenas o valor medido estiver ausente, o desvio fica nulo.</p>
+<p><b>Histórico.</b> No próximo lote, o Polars combina as colunas por nome. As linhas antigas sem referência recebem nulos nas colunas ausentes. Alterar o catálogo afeta apenas novos lotes. O ETL mantém a primeira leitura por horário, equipamento e sensor dentro da janela de 24 horas e publica o Parquet por substituição atômica.</p>
+<p><b>Quarentena de entradas inválidas.</b> TXT vazios, sem linhas de dados, com colunas obrigatórias ausentes ou com <code>DataHora</code> inválida são isolados em <code>Dados/quarentena/</code> com registro em log, sem interromper o processamento dos TXT válidos do mesmo lote nem derrubar o ETL.</p>
+<p><b>Conferência.</b> Execute <code>python tests/teste_enriquecimento.py</code>, <code>python tests/teste_concorrencia_parquet.py</code> e <code>python tests/teste_painel_otimizado.py</code> na raiz com NumPy e Polars instalados. A API expõe os nove campos (<code>valorReferencia</code> e <code>desvioReferencia</code> anuláveis, compatíveis com Parquet antigo) tanto em <code>GET /api/registrosparquet</code> quanto na consulta otimizada <code>GET /api/registrosparquet/painel</code>. O gráfico exibe a medição original e a linha tracejada de referência nominal em formato <code>pt-BR</code>.</p>
+
+<h3>6. Geração do gráfico com Chart.js</h3>
+
+<p>O Angular recebe os registros da API .NET e utiliza
+a biblioteca Chart.js para apresentar as medições.</p>
+
+<ul>
+<li><strong>Eixo X</strong> — horário da medição.</li>
+<li><strong>Eixo Y</strong> — valor medido.</li>
+<li><strong>Equipamento e sensor</strong> — identificação da curva.</li>
+<li><strong>Janela de visualização</strong> — últimas 30 leituras.</li>
+</ul>
+
+<p>A própria coluna de valor fornece os dados necessários
+para construir o gráfico. A configuração do JSON influencia
+indiretamente o formato da curva.</p>
+
+<h3>7. Fluxo atual de processamento</h3>
+
+<ol>
+<li>Leitura dos parâmetros do sensores.json.</li>
+<li>Geração das medições simuladas pelo Python e NumPy.</li>
+<li>Gravação dos arquivos TXT pelo coletor.</li>
+<li>Extração do TXT, associação com o catálogo por Polars e cálculo do desvio por NumPy.</li>
+<li>Armazenamento em Parquet.</li>
+<li>Consulta dos registros pela API .NET.</li>
+<li>Atualização do dashboard Angular e dos gráficos.</li>
+</ol>
+
+<h3>8. Arquitetura proposta com AWS Lambda</h3>
+
+<p>A função Lambda representará uma API externa de
+equipamentos industriais. O coletor poderá solicitar
+medições simuladas por HTTPS e receber respostas em JSON.</p>
+
+<p>Essa integração permitirá demonstrar o consumo de
+serviços externos e uma arquitetura serverless.</p>
+
+<table>
+<tr><th>Componente</th><th>Ambiente previsto</th></tr>
+<tr><td>Simulador de sensores</td><td>AWS Lambda</td></tr>
+<tr><td>Configuração sensores.json</td><td>Lambda e simulador local</td></tr>
+<tr><td>Coletor Python</td><td>EC2</td></tr>
+<tr><td>Processador ETL</td><td>EC2</td></tr>
+<tr><td>Arquivos TXT e Parquet</td><td>EC2</td></tr>
+<tr><td>API .NET</td><td>EC2</td></tr>
+<tr><td>Angular e Chart.js</td><td>EC2</td></tr>
+<tr><td>Heartbeats</td><td>EC2</td></tr>
+</table>
+
+<h3>9. Exemplo de resposta da Lambda</h3>
+
+<pre><code>{
+  "equipamento": "EQ-01",
+  "sensor": "TT-01",
+  "valor": 83.45,
+  "unidade": "°C",
+  "dataHora": "2026-12-21T11:00:00Z"
+}</code></pre>
+
+<h3>10. Configuração planejada da função</h3>
+
+<table>
+<tr><th>Propriedade</th><th>Configuração</th></tr>
+<tr><td>Nome</td><td>dadosengenharia-sensores</td></tr>
+<tr><td>Região</td><td>Configurável conforme a conta AWS</td></tr>
+<tr><td>Runtime</td><td>Python 3.13</td></tr>
+<tr><td>Arquitetura</td><td>x86_64</td></tr>
+<tr><td>Autenticação</td><td>AWS_IAM</td></tr>
+<tr><td>Invocação</td><td>BUFFERED</td></tr>
+<tr><td>CORS</td><td>Desabilitado</td></tr>
+<tr><td>VPC</td><td>Desabilitada</td></tr>
+<tr><td>Execução durável</td><td>Desabilitada</td></tr>
+</table>
+
+<h3>11. Segurança e autenticação IAM</h3>
+
+<p>O perfil de execução IAM fornece credenciais temporárias
+para que a função acesse serviços autorizados da AWS.</p>
+
+<p>O perfil do Lambda e a identidade utilizada pelo coletor
+possuem responsabilidades diferentes.</p>
+
+<ul>
+<li>O perfil da Lambda permite executar operações autorizadas,
+como registrar logs no CloudWatch.</li>
+<li>A identidade do coletor deve possuir permissões específicas
+para invocar a URL da função.</li>
+<li>As requisições protegidas por AWS_IAM precisam ser assinadas.</li>
+<li>As credenciais não devem ser incluídas no Angular
+nem armazenadas no código-fonte.</li>
+</ul>
+
+<h3>12. Funcionamento local e em nuvem</h3>
+
+<table>
+<tr><th>Modo</th><th>Origem das medições</th></tr>
+<tr><td>Local</td><td>Simulador Python existente.</td></tr>
+<tr><td>AWS</td><td>Função Lambda consumida pelo coletor.</td></tr>
+<tr><td>Industrial futuro</td><td>API dos equipamentos reais.</td></tr>
+</table>
+
+<p>Preservar o funcionamento local permitirá que qualquer
+desenvolvedor execute o projeto sem depender de uma conta AWS.</p>
+
+<h3>13. Cuidados na implementação serverless</h3>
+
+<ul>
+<li>Definir como calcular o ciclo da simulação a partir do
+tempo ou de um identificador fornecido pelo coletor.</li>
+<li>Evitar depender de variáveis globais persistentes entre
+invocações da Lambda.</li>
+<li>Empacotar o NumPy para o ambiente Linux compatível
+com o runtime ou avaliar o módulo math do Python.</li>
+<li>Tratar indisponibilidade, timeout e respostas inválidas.</li>
+<li>Distinguir falhas da API externa de falhas dos processos
+locais monitorados pelos heartbeats.</li>
+<li>Controlar a frequência das requisições e acompanhar
+o consumo de recursos da AWS.</li>
+</ul>
+
+<h3>14. Plano de atualização do Python</h3>
+
+<p>Manter inicialmente o Python 3.13 no projeto e no Lambda.
+Planejar a migração para o Python 3.15 em uma etapa própria.</p>
+
+<ol>
+<li>Criar ambiente virtual separado com Python 3.15.</li>
+<li>Validar as versões de NumPy e Polars.</li>
+<li>Executar testes de coleta, ETL e geração de Parquet.</li>
+<li>Comparar resultados e comportamento dos gráficos.</li>
+<li>Validar a imagem Docker e as dependências da Lambda.</li>
+<li>Preparar procedimento de reversão para Python 3.13.</li>
+</ol>
+
+<h3>15. Evolução futura</h3>
+
+<p>Uma segunda função Lambda poderá processar relatórios
+a partir de arquivos Parquet enviados ao Amazon S3,
+com possibilidade de integração ao SNS, Glue e Athena.</p>
+
+<blockquote>
+<strong>Estado da implementação</strong>
+<p>A função Lambda foi criada no console da AWS.
+A implementação do simulador remoto e a integração com
+o coletor permanecem planejadas. Os códigos apresentados
+neste capítulo são exemplos didáticos e devem ser comparados
+com o código-fonte antes da implementação.</p>
+</blockquote>
+
+</section>
+<section id="referencia-grafico">
+  <h2>Valor de referência e desvio no gráfico</h2>
+
+  <p>O valor de referência nominal de cada sensor é definido
+  pelo parâmetro <code>base</code> do arquivo
+  <code>sensores.json</code>.</p>
+
+  <p>Durante a transformação do ETL, o Polars associa a medição
+  ao equipamento e ao sensor correspondentes. O NumPy calcula
+  o desvio por meio da função <code>np.subtract()</code>.</p>
+
+  <pre>DesvioReferencia = Valor - ValorReferencia</pre>
+
+  <h3>Exemplos de medições</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Sensor</th>
+        <th>Medição</th>
+        <th>Referência</th>
+        <th>Desvio</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>TT-01</td><td>1.451,72 °C</td>
+        <td>1.465,00 °C</td><td>-13,28 °C</td>
+      </tr>
+      <tr>
+        <td>TT-02</td><td>1.428,02 °C</td>
+        <td>1.425,00 °C</td><td>+3,02 °C</td>
+      </tr>
+      <tr>
+        <td>ET-01</td><td>376,73 kW</td>
+        <td>365,00 kW</td><td>+11,73 kW</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Comportamento do gráfico</h3>
+
+  <ul>
+    <li>Linha azul: medição do sensor ao longo do tempo (interrompida sem cair para zero se a medição for nula).</li>
+    <li>Linha laranja tracejada: referência nominal (<code>spanGaps: false</code>).</li>
+    <li>Desvio: diferença entre a medição e a referência (com sinal <code>+</code>/<code>-</code>, e <code>0,00</code> sem sinal).</li>
+    <li>A referência permanece fixa enquanto o valor nominal
+    do sensor não mudar.</li>
+    <li>Ao selecionar outro sensor, sua referência e sua
+    unidade são apresentadas.</li>
+    <li>Referências ausentes e medições nulas são exibidas como <code>—</code> e não são substituídas por zero; referência zero (<code>0,00</code>) é preservada.</li>
+    <li>Os indicadores, cards, tabela, eixo Y e tooltip são formatados em <code>pt-BR</code> com duas casas decimais,
+    preservando a precisão armazenada.</li>
+  </ul>
+
+  <h3>Integração entre as camadas</h3>
+
+  <p>sensores.json &rarr; Polars e NumPy &rarr; Parquet
+  &rarr; modelo RegistrosParquet &rarr; API .NET
+  &rarr; Angular e Chart.js.</p>
+
+  <p>O Angular apresenta os valores calculados pelo ETL,
+  sem repetir o cálculo do desvio.</p>
+
+  <h3>Evolução futura</h3>
+
+  <p>Poderão ser adicionados limites inferior e superior de
+  tolerância, quando definidos pela engenharia do processo.
+  O valor nominal não representa, por si só, um limite de qualidade.</p>
+</section>
+<footer><a href="04-Deploy.html">← Deploy</a> · <a href="index.html">Central de manuais</a> · <a href="06-Decisoes-Arquiteturais.html">Decisões arquiteturais →</a></footer></div>
+</main><script>
+const el=id=>document.getElementById(id),freq=el('freq'),fase=el('fase');
+for(let v=1380;v<=1500;v+=30){
+ const y=22+(1500-v)*1.6;
+ el('eixos').innerHTML+='<path stroke="#334155" d="M80 '+y+'H614"/><text x="8" y="'+(y+5)+'">'+v+' °C</text>';
+}
+for(let t=0;t<=120;t+=30)el('eixos').innerHTML+='<text text-anchor="middle" x="'+(80+t*4.45)+'" y="243">'+t+' s</text>';
+function curva(id,b,a,w,f){
+ let d='';
+ for(let t=0;t<=120;t+=2)d+=(t?'L':'M')+(80+t*4.45)+' '+(22+1.6*(1500-b-a*Math.sin(w*t/2+f*Math.PI/180)));
+ el(id).setAttribute('d',d);
+}
+function render(){
+ curva('tt1',1465,35,.15,0);curva('tt2',1425,30,+freq.value,+fase.value);
+ el('resultado').textContent=freq.value.replace('.',',')+' rad/ciclo · '+fase.value+'° · Período de '+(4*Math.PI/freq.value).toFixed(1).replace('.',',')+' s';
+}
+freq.oninput=fase.oninput=render;
+el('reset').onclick=()=>{freq.value=.22;fase.value=90;render()};render();
+</script></body></html>

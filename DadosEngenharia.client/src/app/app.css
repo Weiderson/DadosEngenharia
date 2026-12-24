@@ -1,0 +1,269 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background-color: #0f172a;
+  color: #f8fafc;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.painel-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+/* Cabeçalho e Controles */
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  border-bottom: 1px solid #1e293b;
+  padding-bottom: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  color: #38bdf8;
+}
+
+.subtitulo {
+  margin: 0.35rem 0 0;
+  color: #94a3b8;
+  font-size: 0.92rem;
+}
+
+.controles-simulacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.status-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #1e293b;
+  border: 1px solid #334155;
+  padding: 0.5rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  color: #cbd5e1;
+}
+
+.indicador {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.status-badge.ativo {
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #86efac;
+}
+
+  .status-badge.ativo .indicador {
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+  }
+
+.status-badge.falha { border-color: #a44454; color: #fda4af; }
+.status-badge.espera { border-color: #926627; color: #fcd34d; }
+.status-badge.falha .indicador, .status-badge.espera .indicador { background: currentColor; }
+
+.btn {
+  border: none;
+  border-radius: 8px;
+  padding: 0.55rem 0.95rem;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: opacity 0.2s, background-color 0.2s;
+}
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+.btn-iniciar {
+  background: #22c55e;
+  color: #052e16;
+}
+
+.btn-parar {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.btn-limpar {
+  background: #334155;
+  color: #f8fafc;
+  border: 1px solid #64748b;
+}
+
+  .btn-limpar:hover:not(:disabled) {
+    background: #475569;
+  }
+
+/* Alertas */
+.alerta-offline {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+  padding: 0.95rem 1.2rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+  font-size: 0.92rem;
+}
+
+.alerta-info {
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #7dd3fc;
+  padding: 0.9rem 1.2rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+  font-size: 0.92rem;
+}
+
+/* Grid de Cards */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.sensor-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 1.15rem;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s;
+}
+
+  .sensor-card:hover {
+    border-color: #64748b;
+    transform: translateY(-2px);
+  }
+
+  .sensor-card.selecionado {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 1px #38bdf8;
+  }
+
+.card-topo {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: #94a3b8;
+  margin-bottom: 0.4rem;
+}
+
+.equipamento {
+  font-weight: 600;
+  color: #38bdf8;
+}
+
+.sensor-nome {
+  font-size: 0.9rem;
+  color: #e2e8f0;
+  margin-bottom: 0.7rem;
+}
+
+.valor-destaque {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.unidade {
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: #94a3b8;
+}
+
+.data-hora {
+  margin-top: 0.55rem;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+/* Seção da Tabela */
+.tabela-secao {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+.tabela-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+  .tabela-header h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    color: #e2e8f0;
+  }
+
+.btn-refresh {
+  background: transparent;
+  border: 1px solid #475569;
+  color: #cbd5e1;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tabela-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+th, td {
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid #334155;
+  text-align: left;
+}
+
+th {
+  color: #94a3b8;
+  font-weight: 600;
+  background: #0f172a;
+}
+
+.direita {
+  text-align: right;
+}
+
+.mono {
+  font-family: Consolas, monospace;
+  color: #64748b;
+}
+
+.valor-tabela {
+  font-weight: 600;
+  color: #38bdf8;
+}
+
+.vazio {
+  text-align: center;
+  color: #94a3b8;
+  padding: 2rem;
+}

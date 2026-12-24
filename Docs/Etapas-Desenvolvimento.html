@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Etapas de desenvolvimento · DadosEngenharia</title>
+  <style>
+    body{background:#08131e;color:#daebf6;font:16px/1.55 system-ui;margin:auto;max-width:880px;padding:4%}
+    a,small,h2,output{color:#64e5bb}
+    header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    h1{line-height:1.15}
+    aside,label,.destaque-ci{display:block;padding:16px 20px;background:#102338;border:1px solid #26415a;border-radius:12px;margin:12px 0}
+    aside{border-left:4px solid #82caff}
+    .destaque-ci{border-left:4px solid #64e5bb;background:#0e2537}
+    .destaque-ci label{border:0;background:transparent;padding:0;margin:0}
+    .destaque-ci p{margin:8px 0 6px}
+    label{cursor:pointer}
+    label:has(:checked){border-color:#64e5bb;background:#103232}
+    .destaque-ci label:has(:checked){background:transparent}
+    label p{margin:6px 0 0 32px;color:#c0d2e3}
+    input,progress{accent-color:#54ddaf}
+    input{width:18px;height:18px;margin:0 14px 0 0;vertical-align:middle}
+    progress{width:100%;height:16px}
+    h2{font-size:1.1em;margin-top:32px}
+    code{color:#9cd1ff;overflow-wrap:anywhere}
+    .scroll{overflow:auto;margin-top:10px}
+    table{width:100%;border-collapse:collapse;font-size:.93rem}
+    th,td{padding:8px 10px;border-bottom:1px solid #26415a;text-align:left;vertical-align:top}
+    th{color:#64e5bb}
+    .ok{color:#64e5bb;font-weight:600}
+    .pend{color:#ffd181;font-weight:600}
+    footer{margin-top:26px}
+    @media print{body,aside,label,label p,h2,small,code,a,output,th,td,.destaque-ci{color:black;background:white}label,aside,.destaque-ci{break-inside:avoid}}
+  </style>
+</head>
+<body>
+<header><small>DADOSENGENHARIA · v2.0.0 · 24 DEZ 2026</small><a href="Manual/index.html">Central de manuais</a></header>
+<h1>Etapas de desenvolvimento</h1>
+
+<section class="destaque-ci" aria-label="Próxima frente de CI/CD">
+  <label><input type="checkbox" id="chk-ci-entrega"> <strong>Próxima frente (I-01 CI/CD) · Repositório público, GitHub Actions, SonarQube Cloud, GHCR e homologação</strong></label>
+  <p>Publicação pública com apenas duas branches permanentes (<code>main</code> e <code>develop</code>), validação automática de testes e segurança, Quality Gate no SonarQube Cloud, imagens imutáveis no GHCR, homologação temporária em Docker Linux e aprovação manual para promoção à EC2.</p>
+  <a href="Manual/Fluxo-Homologacao-Producao.html">Ver fluxograma colorido e critérios de aprovação →</a>
+</section>
+
+<aside>
+  <b>Planejamento unificado · branches permanentes <code>main</code> e <code>develop</code> (base <code>v2.0.0</code> / <code>38949a3</code>)</b>
+  <p>As 13 etapas originais do projeto estão preservadas abaixo com marcações locais no navegador. O quadro abaixo consolida as entregas já validadas (Etapas 1 a 9.1) e as frentes planejadas para CI/CD, produção e nuvem. <a href="Manual/2026-12-23-Auditoria-Tecnica-v2.html">Abrir relatório completo da auditoria</a> · <a href="Manual/04-Deploy.html">Guia Docker e Deploy</a> · <a href="Manual/01-Arquitetura.html#seguranca">Guia de segurança</a>.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Frente / Etapa</th><th>Status</th><th>Resumo objetivo</th></tr></thead>
+      <tbody>
+        <tr><td>HTTP/HTTPS e Caddy local</td><td class="ok">Validado</td><td>HTTP local sem aviso, 307 HTTPS em Development e proxy Caddy com TLS local.</td></tr>
+        <tr><td>Auditoria · Etapa 1 (A-01, A-02, M-01)</td><td class="ok">Concluída</td><td>Snapshot em memória na API + retry atômico no ETL (60/60 substituições Windows), quarentena <code>Dados/quarentena/</code> e contrato 9 campos em <code>teste_travamento.py</code>.</td></tr>
+        <tr><td>Auditoria · Etapa 2 (M-03, M-04)</td><td class="ok">Concluída</td><td>Padronização <code>pt-BR</code> em todo o painel, medições nulas exibidas como <code>—</code>, testes Angular ampliados e <code>tests/teste_concorrencia_parquet.py</code> incorporado.</td></tr>
+        <tr><td>Auditoria · Etapa 3 (M-05, M-06, M-07, B-01)</td><td class="ok">Concluída</td><td><code>npm audit</code> zerado (0 vulnerabilidades), refatoração SOLID Angular/.NET (0 warnings no budget de 4 kB), manuais/SVG sincronizados e proteção de arquivos temporários.</td></tr>
+        <tr><td>Auditoria · Etapa 4 (M-02)</td><td class="ok">Concluída</td><td><code>GET /api/registrosparquet/painel</code> (leitura colunar + cache por versão + Brotli/Gzip + proteção contra corrida de sensores). Benchmark 129.600 linhas: 27,24 MB → 10,55 KB (1,38 KB gzip), troca em 6,11 ms.</td></tr>
+        <tr><td>Auditoria · Etapa 4.1 (B-02..B-06, I-02)</td><td class="ok">Concluída</td><td><code>provideHttpClient()</code>, Chart.js tree-shaken (-36,96 kB), higiene C#/TS, legenda mobile validada em 320/390 px, timeout na limpeza, travas 10 s + fuso centralizado e <code>.gitattributes</code>.</td></tr>
+        <tr><td>Auditoria · Etapa 5 + Revisão (A-03 · Segurança)</td><td class="ok">Concluída</td><td>Cookie seguro (<code>HttpOnly</code>, <code>SameSite=Strict</code>, <code>Secure</code> em produção), perfis <code>Visitante</code>/<code>Operador</code> sem bypass em Development, PBKDF2-HMAC-SHA512 (220.000 iterações OWASP), CSRF nativo + <code>sid</code>, rate limit 429 com expiração e teto de memória, proteção anti-cache compartilhado, <code>AllowedHosts</code> fail-closed, <code>ProxyReverso</code> e tela <code>/#/entrar</code>.</td></tr>
+        <tr><td>Auditoria · Etapa 6 (I-01 Docker e B-06 Linux)</td><td class="ok">Concluída</td><td>Dockerfiles multi-stage Linux, <code>compose.yaml</code> (4 containers, UID 1654, <code>America/Sao_Paulo</code>, volume privado <code>dados_chaves</code>, Caddy HTTPS), travas cross-container <code>.NET ↔ Python</code> (HTTP 409 e timeout), SIGTERM (0,36 s / 0,51 s), <b>sessão completa de 300 s reais</b> (450 registros, 0 erros, ~166 MiB RAM total) e persistência pós-restart.</td></tr>
+        <tr><td>Auditoria · Etapa 7 (I-03 · xUnit .NET)</td><td class="ok">Concluída</td><td>Projeto <code>DadosEngenharia.Server.Tests</code> com <b>39 testes unitários</b> usando <code>TimeProvider</code> (sem esperas reais): <code>MonitorSimulacao</code> (100%), <code>HashSenha</code> (100%), <code>ServicoAutenticacao</code> (100%), <code>LimitadorTentativasLogin</code> (95,5%) e <code>RepositorioParquet</code>. 39/39 aprovados no Windows e Docker Linux.</td></tr>
+        <tr><td>Auditoria · Etapas 9 e 9.1 (Publicação pública)</td><td class="ok">Concluída</td><td>Varredura Gitleaks (0 segredos reais), <code>README.md</code> profissional com Mermaid e capturas reais, <code>SECURITY.md</code>, <code>.gitleaksignore</code>, pinagem de <code>requirements.txt</code> (<code>pip-audit</code> zerado), higienização de documentação pública, correção dos HTMLs malformados e estratégia para publicar apenas <code>main</code> e <code>develop</code> sem <code>.agents/</code>.</td></tr>
+        <tr><td>Próximas frentes planejadas</td><td class="pend">Pendente</td><td>Publicação pública em <code>main</code>/<code>develop</code> (e definição de <code>LICENSE</code>), workflows <b>GitHub Actions</b> + <b>SonarQube Cloud</b> + <b>GHCR</b> + <b>homologação temporária</b>, avaliação de capacidade e deploy controlado na <b>EC2</b>, histórico de eventos (SQLite/DynamoDB) e relatórios <b>S3 + Lambda</b>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</aside>
+
+<output id="status" aria-live="polite">0 de 13 etapas concluídas</output><progress max="13" value="0"></progress><small id="nota">Marque cada etapa após validar o resultado. As marcações ficam neste navegador e não alteram o Git.</small>
+
+<h2>Estabilidade e qualidade</h2>
+<label id="etapa-1"><input type="checkbox" value="1"><b>01 · Consolidar a base em <code>main</code> e <code>develop</code></b><p>Revisar o diff completo, confirmar Gitleaks e <code>git diff --check</code>, definir a licença do projeto e preparar a publicação limpa no repositório público com apenas as duas branches permanentes (<code>main</code> e <code>develop</code>).</p></label>
+<label id="etapa-2"><input type="checkbox" value="2"><b>02 · Corrigir a concorrência entre limpeza e ETL</b><p>Travas independentes (<code>.simulacao.lock</code> e <code>.processamento.lock</code>), snapshot de leitura na API, publicação atômica com retry e travas cross-container <code>.NET ↔ Python</code> (HTTP 409 e timeout) validados no Windows e em Docker Linux real.</p></label>
+<label id="etapa-3"><input type="checkbox" value="3"><b>03 · Tratar exceções e automatizar testes</b><p>Quarentena de TXT inválido/vazio, timeout de trava/limpeza e cobertura automatizada completa: <b>39 testes unitários .NET (xUnit)</b> + <b>26 testes Angular</b> + <b>8 suítes Python</b> aprovados no Windows e Docker Linux (<b>I-03 concluído</b>).</p></label>
+<label id="etapa-4"><input type="checkbox" value="4"><b>04 · Organizar a arquitetura da API e do painel</b><p>SOLID aplicado em <code>ArmazenamentoDados</code>, <code>RepositorioParquet</code>, <code>TravaDados</code> (por diretório), <code>TelemetriaService</code> e <code>GraficoTelemetria</code>, preservando contratos. Transições de <code>MonitorSimulacao</code> cobertas em 100% com <code>TimeProvider</code> em <code>DadosEngenharia.Server.Tests</code>.</p></label>
+
+<h2>Operação e análise de dados</h2>
+<label id="etapa-5"><input type="checkbox" value="5"><b>05 · Escolher o banco e criar o histórico de eventos</b><p>Comparar SQLite e PostgreSQL antes de decidir. Registrar eventos por mudança de estado, com filtros, contadores e retenção de 24 horas. Preservar o histórico ao limpar leituras.</p><p id="historico-aws">Avaliar SQLite local e <b>DynamoDB</b> na AWS por meio de <code>IRepositorioEventos</code>. Testar retenção de 24 h, duplicação e indisponibilidade de rede.</p></label>
+<label id="etapa-6"><input type="checkbox" value="6"><b>06 · Retomada automática implementada e testada</b><p>Pausa por falha do coletor, do ETL e dos dois serviços, preservação do tempo restante sem navegador, cancelamento por parada/limpeza, HTTP 409 e <b>sessão real completa de 300 s</b> (450 registros) validados no Windows e em Docker Linux real.</p><p>Os 26 testes do Angular (21 em <code>app.spec.ts</code> + 4 em <code>login.spec.ts</code> + 1 em <code>sobre.spec.ts</code>) passaram e o painel/login foram validados no navegador real em desktop, 390 px e 320 px.</p></label>
+<label id="etapa-7"><input type="checkbox" value="7"><b>07 · Adicionar logs e métricas</b><p>Medir duração do ETL, idade da última leitura, taxa de cache hit/miss do <code>RepositorioParquet</code> e quantidade de TXT pendentes/em quarentena. Verificar se os logs permitem identificar falhas mesmo com ambos os serviços online.</p></label>
+<label id="etapa-8"><input type="checkbox" value="8"><b>08 · Analisar simulações com Pandas / relatórios</b><p>Separar os dados por simulação e calcular média, mínimo, máximo, desvio padrão e quantidade de leituras por equipamento e sensor. Validar com valores conhecidos.</p></label>
+
+<h2>Apresentação, segurança e implantação</h2>
+<label id="etapa-9"><input type="checkbox" value="9"><b>09 · Página Sobre, manuais, README e segurança para portfólio público</b><p>Página <code>Sobre</code> criada e testada; <code>README.md</code> profissional com Mermaid e capturas reais, <code>SECURITY.md</code>, documentação higienizada e HTMLs validados (Etapa 9.1). Pendente apenas definição formal da licença (<code>LICENSE</code>).</p></label>
+<aside><h3>Governança de custos antes de ativar recursos na AWS</h3><p>Antes de provisionar novos recursos em nuvem, revisar limites da conta, configurar alertas no <strong>AWS Budgets</strong>, aplicar princípio do menor privilégio no IAM e encerrar imediatamente recursos temporários de laboratório após validação.</p><a href="https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans-activities.html" target="_blank" rel="noopener noreferrer">Consultar documentação oficial de cobrança AWS</a></aside>
+<label id="etapa-10"><input type="checkbox" value="10"><b>10 · CI/CD (GitHub Actions, SonarQube Cloud, GHCR), homologação temporária e produção na EC2</b><p><b>Concluído (Etapas 5, 6 e 9.1):</b> autenticação por cookie seguro, perfis <code>Visitante</code>/<code>Operador</code>, PBKDF2 220k, CSRF nativo + <code>sid</code>, rate limit 429, proteção anti-cache compartilhado, Dockerfiles multi-stage, <code>compose.yaml</code>, <code>Caddyfile</code>, volume privado de Data Protection e validação real em Docker Linux (incluindo sessão real de 300 s).<br><b>Pendente:</b> criar workflows <b>GitHub Actions</b> para <code>develop</code>/<code>main</code>, integrar <b>SonarQube Cloud</b> (Quality Gate ≥ 80% em código novo), publicar imagens por digest no <b>GHCR</b>, executar <b>homologação temporária</b> em Docker no runner Linux, medir capacidade real na <b>EC2</b> e implantar com aprovação manual.</p></label>
+
+<h2>Evoluções em nuvem e infraestrutura</h2>
+<label id="etapa-11"><input type="checkbox" value="11"><b>11 · Gerar relatórios com Amazon S3 e AWS Lambda</b><p>Avaliar custos e permissões IAM de menor privilégio. Exportar um Parquet por simulação para um bucket <b>S3</b> privado, processar via <b>AWS Lambda</b> (com autenticação <code>AWS_IAM</code>) e salvar o relatório em prefixo separado evitando disparos em loop.</p></label>
+<label id="etapa-12"><input type="checkbox" value="12"><b>12 · Avaliar SNS, Glue, Athena e API Gateway</b><p>Prototipar notificações, catálogo de dados, consultas SQL sobre Parquet no S3 e acesso HTTP aos relatórios. Registrar o benefício e o custo de cada integração.</p></label>
+<label id="etapa-13"><input type="checkbox" value="13"><b>13 · Avaliar Azure DevOps e Kubernetes</b><p>Comparar o pipeline de testes e entrega com o fluxo de GitHub Actions. Testar Kubernetes em laboratório local e documentar quando ele justificaria a complexidade adicional.</p></label>
+
+<footer><a href="Manual/06-Decisoes-Arquiteturais.html">Consultar decisões arquiteturais</a> · <a href="Manual/2026-12-23-Auditoria-Tecnica-v2.html">Relatório de auditoria técnica</a></footer>
+
+<script>
+const items = [...document.querySelectorAll('label input[type="checkbox"][value]')];
+const chaveArmazenamento = 'DadosEngenharia.etapas.20261218';
+function aviso() {
+  document.querySelector('#nota').textContent = 'Armazenamento indisponível. As marcações valem apenas enquanto esta página estiver aberta.';
+}
+function atualizar() {
+  const n = items.filter(x => x.checked).length;
+  document.querySelector('progress').value = n;
+  const next = items.find(x => !x.checked);
+  document.querySelector('#status').textContent = n + ' de 13 etapas concluídas' + (next ? ' · Próxima etapa ' + next.value : '');
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(chaveArmazenamento) || '[]');
+  items.forEach(x => { x.checked = saved.includes(x.value); });
+} catch {
+  aviso();
+}
+document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'chk-ci-entrega') return;
+  atualizar();
+  try {
+    localStorage.setItem(chaveArmazenamento, JSON.stringify(items.filter(x => x.checked).map(x => x.value)));
+  } catch {
+    aviso();
+  }
+});
+atualizar();
+
+const caixaCi = document.querySelector('#chk-ci-entrega');
+const chaveCi = 'dadosengenharia.i01.entrega.v1';
+if (caixaCi) {
+  try { caixaCi.checked = localStorage.getItem(chaveCi) === '1'; } catch {}
+  caixaCi.addEventListener('change', () => {
+    try { localStorage.setItem(chaveCi, caixaCi.checked ? '1' : '0'); } catch {}
+  });
+}
+</script>
+</body>
+</html>

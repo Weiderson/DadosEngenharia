@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Central de manuais · DadosEngenharia</title>
+  <link rel="stylesheet" href="assets/manual.css">
+  <style>
+    main.home{display:block}
+    .chapter{max-width:850px;margin:auto}
+    .chapter section{padding:12px 0 22px;border-bottom:1px solid var(--line)}
+    .chapter pre{overflow:auto;background:#06101a;padding:16px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+    .tile[hidden]{display:none}
+    .chapter code{overflow-wrap:anywhere}
+    .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+    footer{padding:30px 0}
+  </style>
+</head>
+<body id="top" class="g0">
+<header>
+  <div>
+    <div class="brand"><i><u></u><u></u><u></u></i>DadosEngenharia</div>
+    <nav><a href="index.html">Central</a> <a href="01-Arquitetura.html">Arquitetura</a> <a href="02-Capacidade-EC2.html">EC2</a> <a href="04-Deploy.html">Deploy</a></nav>
+  </div>
+</header>
+<main class="home">
+  <div class="hero">
+    <div class="tag">Documentação Técnica · v2.0.0 · 24 dez 2026</div>
+    <h1>Central de manuais</h1>
+    <p>Arquitetura, pipeline ETL (Polars + NumPy + Parquet), heartbeats, segurança, Docker Compose Linux, testes automatizados e planejamento CI/CD e AWS do DadosEngenharia.</p>
+    <input type="search" id="find" aria-label="Buscar nos guias" placeholder="Buscar por assunto ou comando">
+    <span id="info" aria-live="polite">10 guias</span>
+  </div>
+
+  <div class="banner">
+    <b>Implementado vs. Planejado</b>
+    <p>Pipeline ETL, API .NET 10 otimizada, autenticação/CSRF, dashboard Angular 22, Docker Compose Linux e 65 testes unitários + 8 suítes Python estão implementados e validados. GitHub Actions, SonarQube Cloud, GHCR, EC2, histórico de eventos (SQLite/DynamoDB) e S3/Lambda permanecem documentados como evolução planejada.</p>
+  </div>
+
+  <div class="grid">
+    <a class="tile" href="01-Arquitetura.html">
+      <div class="tag">Guia 01 ↗</div>
+      <b>Arquitetura e segurança</b>
+      <p>Fluxo sensor → TXT → ETL → Parquet → API → Angular, heartbeats, retomada automática, perfis Visitante/Operador, CSRF e credenciais.</p>
+      <small>6 seções · Fluxogramas SVG</small>
+      <div hidden><div>Da coleta ao gráfico Coleta ETL Heartbeat Falha do ETL Dois heartbeats Polars NumPy Parquet quarentena ETag Brotli Gzip painel MonitorSimulacao simulacao.ativa simulacao.restante .simulacao.lock .processamento.lock HTTP 409 Segurança autenticação Visitante Operador cookie HttpOnly SameSite Strict CSRF XSRF-TOKEN PBKDF2-HMAC-SHA512 220000 LimitadorTentativasLogin 429 AllowedHosts ProxyReverso Caddy user-secrets --gerar-hash PowerShell iniciar-app.ps1 controlar.ps1.</div></div>
+    </a>
+
+    <a class="tile" href="02-Capacidade-EC2.html">
+      <div class="tag">Guia 02 ↗</div>
+      <b>Capacidade da EC2</b>
+      <p>Roteiro para medir consumo de RAM, swap, CPU e disco em uma instância EC2 enxuta (~2 GiB) antes da implantação.</p>
+      <small>4 seções · Roteiro SSH</small>
+      <div hidden><div>EC2 RAM swap disco free -h swapon df docker stats journalctl OOM 111 MiB 166 MiB /api/registrosparquet/painel 129.600 linhas benchmark.</div></div>
+    </a>
+
+    <a class="tile" href="03-GitHub-Actions.html">
+      <div class="tag">Guia 03 ↗</div>
+      <b>GitHub Actions, SonarQube e GHCR</b>
+      <p>Fluxo planejado de CI/CD em main e develop com Quality Gate, publicação de imagens por digest e homologação em Docker.</p>
+      <small>5 seções · Fluxograma colorido</small>
+      <div hidden><div>GitHub Actions SonarQube Cloud Quality Gate GHCR main develop feature fix pull request homologacao producao digest aprovacao manual EC2.</div></div>
+    </a>
+
+    <a class="tile" href="04-Deploy.html">
+      <div class="tag">Guia 04 ↗</div>
+      <b>Docker, deploy e reversão</b>
+      <p>Compose multi-stage Linux, Caddy HTTPS, validação de 300 s, consumo medido e orientações para EC2.</p>
+      <small>4 seções · Fluxograma Docker</small>
+      <div hidden><div>Arquitetura Docker compose.yaml Dockerfile multi-stage Caddyfile HTTPS dados_telemetria dados_chaves Data Protection UID 1654 America/Sao_Paulo network_mode none healthcheck SIGTERM travas cross-container HTTP 409 sessão 300 segundos teste_docker_linux.py EC2 reversão.</div></div>
+    </a>
+
+    <a class="tile" href="05-Simulacao-Sensores.html">
+      <div class="tag">Guia 05 ↗</div>
+      <b>Simulação dos sensores</b>
+      <p>Ajuste o ritmo e o ponto de partida de cada curva em sensores.json e entenda o cálculo de referência e desvio.</p>
+      <small>6 seções · Prévia interativa</small>
+      <div hidden><div>sensores.json NumPy base amplitude ruido frequencia fase TT-01 PT-01 TT-02 FT-01 ET-01 ValorReferencia DesvioReferencia Polars referencia zero nula grafico Chart.js API de campo Lambda.</div></div>
+    </a>
+
+    <a class="tile" href="06-Decisoes-Arquiteturais.html">
+      <div class="tag">Guia 06 ↗</div>
+      <b>Decisões arquiteturais</b>
+      <p>Separação entre telemetria Parquet e histórico de eventos (SQLite/DynamoDB), isolamento de containers e proposta S3 + Lambda.</p>
+      <small>8 seções · Decisões de projeto</small>
+      <div hidden><div>Parquet SQLite eventos.db IRepositorioEventos DynamoDB Lambda S3 relatorios isolamento containers volume dados_eventos retencao 24h.</div></div>
+    </a>
+
+    <a class="tile" href="07-Servicos-AWS.html">
+      <div class="tag">Guia 07 ↗</div>
+      <b>Serviços AWS planejados</b>
+      <p>Comparativo entre Lightsail, EC2 e Amplify e roadmap de serviços serverless e analíticos na AWS.</p>
+      <small>2 seções · Roadmap AWS</small>
+      <div hidden><div>Lightsail EC2 Amplify Hosting S3 Lambda DynamoDB SNS Glue Data Catalog Athena roadmap nuvem AWS planejado.</div></div>
+    </a>
+
+    <a class="tile" href="Fluxo-Homologacao-Producao.html">
+      <div class="tag">Fluxograma · CI/CD ↗</div>
+      <b>Homologação e produção</b>
+      <p>Diagrama detalhado de entrega contínua: PR → GitHub Actions → SonarQube Cloud → GHCR → Docker → aprovação manual → EC2.</p>
+      <small>Fluxograma colorido + critérios</small>
+      <div hidden><div>Fluxo homologacao producao Quality Gate SonarQube Cloud cobertura 80% duplicacao 3% GitHub Environments main develop hotfix digest.</div></div>
+    </a>
+
+    <a class="tile" href="../2026-12-21-Validacao-Sincronizacao-ETL.html">
+      <div class="tag">Relatório · 21 dez 2026 ↗</div>
+      <b>Validação da sincronização do ETL</b>
+      <p>Travas em C# e Python, heartbeats e limpeza HTTP 409 durante pausa de 20 segundos no Windows e no Docker Linux.</p>
+      <small>10 seções · Antes e depois</small>
+      <div hidden><div>Sincronizacao travamento 20s .simulacao.lock .processamento.lock HTTP 409 Windows Docker Linux heartbeat.</div></div>
+    </a>
+
+    <a class="tile" href="2026-12-23-Auditoria-Tecnica-v2.html">
+      <div class="tag">Relatório · 23–24 dez 2026 ↗</div>
+      <b>Auditoria técnica v2</b>
+      <p>Revisão completa e correções das Etapas 1 a 9.1 (segurança A-03, benchmark 129.600 linhas, Docker Linux 300 s, 39 testes xUnit e preparação pública).</p>
+      <small>20 seções · Achados e testes</small>
+      <div hidden><div>Auditoria tecnica SOLID Clean Code A-01 A-02 A-03 M-01 M-02 M-03 M-04 M-05 M-06 M-07 B-01 B-06 I-01 I-02 I-03 xUnit Vitest Gitleaks pip-audit publicacao publica.</div></div>
+    </a>
+  </div>
+
+  <h2>Guias complementares e planejamento</h2>
+  <p>
+    <a href="../Etapas-Desenvolvimento.html">Etapas de desenvolvimento</a> ·
+    <a href="Fluxos-ETL-Heartbeat.html">Fluxos ETL e Heartbeat (fundo claro)</a> ·
+    <a href="../Guia.html">Scripts PowerShell no Windows</a> ·
+    <a href="../fluxo-etl-dados-campo-v5.html">Fluxo ETL (histórico)</a> ·
+    <a href="../guia-angular-signals-telemetria.html">Angular e telemetria</a> ·
+    <a href="../guia-cancellationtoken-parquet.html">Leitura do Parquet</a> ·
+    <a href="../guia-heartbeat-e-deploy-ubuntu.html">Heartbeat e Ubuntu</a>
+  </p>
+
+  <script>
+    const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    document.querySelector('#find').oninput = e => {
+      let q = norm(e.target.value.trim()), n = 0;
+      for (let a of document.querySelectorAll('.tile')) {
+        a.hidden = !norm(a.textContent).includes(q);
+        if (!a.hidden) n++;
+      }
+      document.querySelector('#info').textContent = n === 1 ? '1 guia' : n + ' guias';
+    };
+  </script>
+</main>
+</body>
+</html>

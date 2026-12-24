@@ -1,0 +1,78 @@
+.grafico-secao {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.grafico-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+  .grafico-header h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    color: #e2e8f0;
+  }
+
+.dica-grafico {
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+.seletor-sensor {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.canvas-wrapper {
+  position: relative;
+  height: 300px;
+  width: 100%;
+}
+
+.grafico-indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.grafico-indicadores > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.5);
+}
+
+.grafico-indicadores span {
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
+.grafico-indicadores strong {
+  color: #e2e8f0;
+  font-size: 1.2rem;
+}
+
+.grafico-indicadores > div:first-child strong {
+  color: #38bdf8;
+}
+
+.grafico-indicadores > div:nth-child(2) strong {
+  color: #f59e0b;
+}

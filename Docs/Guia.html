@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia de Execução de Scripts no Windows · DadosEngenharia</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --success: #22c55e; --warn: #f59e0b; --border: #334155; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 2rem 1rem; line-height: 1.6; }
+    .container { max-width: 900px; margin: 0 auto; }
+    nav { margin-bottom: 1.25rem; }
+    nav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    nav a:hover { text-decoration: underline; }
+    h1 { color: var(--accent); margin-bottom: 0.25rem; line-height: 1.2; }
+    h2 { color: #e2e8f0; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; margin-top: 2rem; }
+    .subtitle { color: var(--muted); margin-bottom: 2rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    pre { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; color: #e2e8f0; }
+    code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.92rem; }
+    .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600; }
+    .badge-rec { background: rgba(34, 197, 94, 0.15); color: var(--success); border: 1px solid rgba(34, 197, 94, 0.3); }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; min-width: 480px; }
+    th, td { border: 1px solid var(--border); padding: 0.75rem; text-align: left; }
+    th { background: #020617; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <nav><a href="Manual/index.html">← Central de manuais</a></nav>
+    <h1>Guia de Execução de Scripts no Windows</h1>
+    <p class="subtitle">Soluções para políticas de execução do PowerShell (<code>ExecutionPolicy</code>) ao rodar os scripts locais em <code>Scripts_ETL/</code> e na raiz do repositório.</p>
+
+    <section class="card">
+      <h2>Por que o Windows bloqueia arquivos <code>.ps1</code>?</h2>
+      <p>O Windows possui duas camadas de proteção padrão contra scripts PowerShell:</p>
+      <ul>
+        <li><strong>Bloqueio no Terminal (<code>ExecutionPolicy</code>):</strong> por padrão, o PowerShell impede a execução de arquivos <code>.ps1</code> localmente.</li>
+        <li><strong>Bloqueio no Windows Explorer:</strong> dar dois cliques em um <code>.ps1</code> abre o arquivo no editor em vez de executá-lo.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>1. Liberar scripts PowerShell no usuário atual <span class="badge badge-rec">Recomendado</span></h2>
+      <p>Para rodar <code>.\iniciar-app.ps1</code> e <code>.\Scripts_ETL\iniciar.ps1</code> diretamente no terminal sem precisar digitar <code>-ExecutionPolicy Bypass</code> toda vez, execute <strong>uma única vez</strong>:</p>
+      <pre><code>Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser</code></pre>
+      <p>Em seguida, execute a partir da raiz do repositório:</p>
+      <pre><code># Terminal 1 — API .NET e Painel Angular
+.\iniciar-app.ps1
+
+# Terminal 2 — Coletor e Processador ETL (Python)
+.\Scripts_ETL\iniciar.ps1</code></pre>
+    </section>
+
+    <section class="card">
+      <h2>2. Alternativa pontual por sessão (sem alterar política)</h2>
+      <p>Se preferir manter a política padrão do Windows, execute apenas a sessão atual com bypass explícito:</p>
+      <pre><code>powershell -ExecutionPolicy Bypass -File .\iniciar-app.ps1
+powershell -ExecutionPolicy Bypass -File .\Scripts_ETL\iniciar.ps1</code></pre>
+    </section>
+
+    <section class="card">
+      <h2>Comparativo de políticas do PowerShell</h2>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Política</th>
+              <th>Comportamento</th>
+              <th>Uso indicado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>RemoteSigned</code></td>
+              <td>Libera scripts criados localmente; exige assinatura digital apenas para scripts baixados da internet.</td>
+              <td><strong>Ideal para desenvolvimento local</strong></td>
+            </tr>
+            <tr>
+              <td><code>Unrestricted</code></td>
+              <td>Libera todos os scripts locais e remotos sem restrição.</td>
+              <td>Apenas ambientes isolados de teste</td>
+            </tr>
+            <tr>
+              <td><code>Restricted</code></td>
+              <td>Bloqueia qualquer script <code>.ps1</code> (padrão de fábrica do Windows).</td>
+              <td>Para reverter a configuração</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

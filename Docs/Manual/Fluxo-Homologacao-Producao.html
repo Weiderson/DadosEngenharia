@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Homologação e produção | DadosEngenharia</title>
+<style>
+body{margin:auto;max-width:850px;padding:24px;background:#f5f8fc;color:#162e48;font:16px/1.55 system-ui}a{color:#1659a4}h1{line-height:1.15}section{background:white;padding:clamp(14px,4vw,36px);border:1px solid #d6e0ef;border-radius:16px;margin:20px 0}h2{margin-top:0}ol{list-style:none;padding:0;text-align:center;margin:auto;max-width:530px}li div,aside{padding:10px;border:1px solid #9bb8db;border-radius:9px;background:#edf4ff}li+li:before{content:"↓";display:block;font-size:21px;color:#42658c}aside{background:#fff0ef;border-color:#dd9797;margin:8px auto;font-size:.92em}.test{background:#fff6dc;border-color:#dfb450}.prod{background:#e1f8ee;border-color:#64ae96}small{display:block;font-size:14px}nav{display:flex;justify-content:space-between;gap:12px}li{break-inside:avoid}
+</style>
+<nav><a href="03-GitHub-Actions.html">← GitHub Actions</a><a href="../Etapas-Desenvolvimento.html">Planejamento</a></nav>
+<h1>Da alteração ao ambiente de produção</h1>
+<p><strong>Proposta planejada · I-01 CI/CD</strong> — Validar o DadosEngenharia em containers temporários no GitHub Actions antes de autorizar a implantação na instância EC2 de produção.</p>
+<section><h2>Fluxo de entrega proposto</h2>
+<style>@media(max-width:540px){body{padding:8px}section{padding:8px}.diagrama{overflow-x:auto}.diagrama svg{min-width:475px}}summary{cursor:pointer;color:#1659a4}</style>
+<div class="diagrama">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1150" role="img" aria-labelledby="titulo-fluxo" style="display:block;width:100%;max-width:600px;margin:auto;font:17px system-ui;fill:#183450;text-anchor:middle">
+<title id="titulo-fluxo">Do desenvolvimento à produção. Se a análise reprovar, corrigir o código na branch e repetir a validação.</title>
+<defs><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#425975"/></marker></defs>
+<rect x="31" y="6" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="37">Desenvolvimento local</text><path d="M200 56v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+<rect x="31" y="82" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="113">Branch feature/* ou fix/*</text><path d="M200 132v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+<rect x="31" y="158" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="189">Pull request para develop</text><path d="M200 208v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+<rect x="31" y="234" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="265">GitHub Actions</text><path d="M200 284v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+<rect x="31" y="310" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="341">Testes .NET, Angular e Python</text><path d="M200 360v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+<rect x="31" y="386" width="338" height="50" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.7"/><text x="200" y="417">SonarQube Cloud</text><path d="M200 436v24" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+<rect x="31" y="634" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="665">Integrar em develop</text><path d="M200 684v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+<rect x="31" y="710" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="741">Build Docker e publicação no GHCR</text><path d="M200 760v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+<rect x="31" y="786" width="338" height="50" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.7"/><text x="200" y="817">Homologação em Docker</text><path d="M200 836v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+<rect x="31" y="862" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="893">Testes de integração</text><path d="M200 912v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+<rect x="31" y="938" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="969">Pull request para main</text><path d="M200 988v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+<rect x="31" y="1014" width="338" height="50" rx="8" fill="#f3f1ff" stroke="#887bc9" stroke-width="1.7"/><text x="200" y="1045">Aprovação manual</text><path d="M200 1064v25" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+<rect x="31" y="1090" width="338" height="50" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.7"/><text x="200" y="1121">Produção na AWS EC2</text>
+<path d="M200 462L350 528L200 594L50 528Z" fill="#fff7df" stroke="#b7801e" stroke-width="2"/>
+<text x="200" y="523" font-weight="600">Quality Gate</text><text x="200" y="545">aprovado?</text>
+<path d="M350 528H427" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/><rect x="429" y="503" width="162" height="50" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.7"/><text x="510" y="534">Corrigir código</text><path d="M510 503V107H370" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/>
+<text x="388" y="516" fill="#b42318" font-weight="700">Não</text>
+<path d="M200 594V633" stroke="#425975" stroke-width="2" fill="none" marker-end="url(#seta)"/><text x="229" y="620" fill="#14783d" font-weight="700">Sim</text>
+</svg>
+</div>
+<details><summary>Consultar detalhes de cada etapa</summary>
+<ol>
+<li><div>Desenvolvimento local<small>Windows · feature/* ou fix/*</small></div></li>
+<li><div>Pedido de integração para <b>develop</b></div></li>
+<li><div>GitHub Actions<small>Compilar e testar .NET, Angular e Python</small></div></li>
+<li><div>SonarQube Cloud<small>Importar cobertura e avaliar o código novo</small></div></li>
+<li><div><b>Testes e Quality Gate aprovados?</b></div><aside>Não → bloquear a integração, corrigir na branch de origem e repetir os testes ↺</aside></li>
+<li><div>Sim → integrar em <b>develop</b><small>Validar a versão integrada, gerar imagens Docker e publicar no GHCR. Registrar os identificadores imutáveis (digests).</small></div></li>
+<li><div class="test"><b>Homologação temporária</b><small>GitHub Actions · Docker Compose Linux · dados isolados</small></div></li>
+<li><div class="test">Validar login, permissões, coleta, processamento, gráfico, travas e retomada<small>Guardar evidências e remover o ambiente temporário mesmo em caso de erro.</small></div><aside>Falhou → interromper a promoção e corrigir em nova versão.</aside></li>
+<li><div>Aprovado → pedido de integração para <b>main</b><small>Confirmar que o conteúdo corresponde à versão homologada. Se mudou, repetir a homologação.</small></div></li>
+<li><div>Aprovação manual para produção<small>Sem aprovação, a implantação aguarda.</small></div></li>
+<li><div class="prod"><b>Produção · AWS EC2</b><small>Usar as mesmas imagens por digest, sem recompilar. Validar a saúde dos serviços e manter a versão anterior para reversão.</small></div></li>
+</ol></details></section>
+<section><h2>Ambientes e branches</h2>
+<p>Usar GitHub Environments separados para homologação e produção, cada um com suas próprias configurações e credenciais. A homologação dura apenas durante o teste e dispensa uma segunda instância permanente.</p>
+<p>Usar <b>feature/*</b> para funcionalidades, <b>fix/*</b> para correções, <b>develop</b> para integração e <b>main</b> para versões de produção. Correções urgentes em <b>hotfix/*</b> partem de main, passam pelas validações e retornam também a develop.</p>
+<h2>Metas propostas para código novo</h2>
+<p>Cobertura mínima de <b>80%</b>, duplicação máxima de <b>3%</b>, nenhum bug ou vulnerabilidade nova e <b>100%</b> dos pontos sensíveis de segurança revisados. Analisar C#, TypeScript e Python. Acompanhar também complexidade e manutenibilidade.</p>
+<p>Antes de ativar as regras, verificar a disponibilidade de análises de branches, bloqueios, aprovações e custos conforme o plano e a visibilidade do repositório. Confirmar a capacidade da EC2 e o uso do Caddy compartilhado antes da implantação.</p></section></html>

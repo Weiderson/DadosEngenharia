@@ -1,0 +1,37 @@
+<section class="grafico-secao">
+  <div class="grafico-header">
+    <div>
+      <h2>Tendência em Tempo Real (Últimas 30 leituras)</h2>
+      <span class="dica-grafico">Clique em qualquer card acima ou escolha no seletor para alternar a curva</span>
+    </div>
+
+    <select class="seletor-sensor"
+            [disabled]="!resumoSensores().length"
+            (change)="selecionar($any($event.target).value)">
+      @for (item of resumoSensores(); track chaveSerie(item)) {
+      <option [value]="chaveSerie(item)" [selected]="chaveSerie(item) === serieSelecionada()">{{ item.equipamento }} — {{ item.sensor }}</option>
+      }
+    </select>
+  </div>
+
+  @if (ultimaLeitura(); as leitura) {
+    <div class="grafico-indicadores">
+      <div>
+        <span>Medição atual</span>
+        <strong>{{ formatarMedicao(leitura.valor, leitura.unidade) }}</strong>
+      </div>
+      <div>
+        <span>Referência nominal</span>
+        <strong>{{ formatarMedicao(leitura.valorReferencia, leitura.unidade) }}</strong>
+      </div>
+      <div>
+        <span>Desvio</span>
+        <strong>{{ formatarMedicao(leitura.desvioReferencia, leitura.unidade, true) }}</strong>
+      </div>
+    </div>
+  }
+
+  <div class="canvas-wrapper">
+    <canvas #canvasGrafico></canvas>
+  </div>
+</section>

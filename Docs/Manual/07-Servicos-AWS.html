@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Serviços AWS · DadosEngenharia</title>
+  <link rel="stylesheet" href="assets/manual.css">
+  <style>
+    main.home{display:block}
+    .chapter{max-width:850px;margin:auto}
+    .chapter section{padding:12px 0 22px;border-bottom:1px solid var(--line)}
+    .chapter code{overflow-wrap:anywhere}
+    table{width:100%;border-collapse:collapse}
+    th,td{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid var(--line)}
+    th{color:#64e5bb}
+    .scroll{overflow:auto}
+    table{min-width:570px}
+    li{margin-bottom:10px}
+    footer{padding:24px 0}
+  </style>
+</head>
+<body class="g0">
+<header>
+  <div>
+    <div class="brand"><i><u></u><u></u><u></u></i>DadosEngenharia</div>
+    <nav><a href="index.html">Central</a> <a href="01-Arquitetura.html">Arquitetura</a> <a href="02-Capacidade-EC2.html">EC2</a> <a href="04-Deploy.html">Deploy</a></nav>
+  </div>
+</header>
+<main class="home">
+  <article class="chapter">
+    <div class="hero">
+      <div class="tag">Guia 07 / 07 · Arquitetura planejada em nuvem</div>
+      <h1>Serviços AWS no projeto</h1>
+      <p>Comparativo entre opções de hospedagem (Lightsail, EC2 e Amplify) e roadmap planejado de serviços analíticos e serverless — ainda não ativados no fluxo atual.</p>
+    </div>
+
+    <section id="s0">
+      <h2>1. Comparativo de hospedagem: Lightsail, EC2 e Amplify</h2>
+      <p>A escolha do serviço AWS depende do nível de controle desejado sobre containers, volumes compartilhados e proxy reverso.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Serviço</th><th>Responsabilidade da equipe</th><th>Aderência ao DadosEngenharia</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Amazon Lightsail</strong></td><td>Servidor virtual pré-configurado com preço fixo mensal; a equipe administra SO, Docker e atualizações.</td><td>Opção simples para demonstração dedicada em instância isolada.</td></tr>
+            <tr><td><strong>Amazon EC2</strong></td><td>Controle completo de máquina virtual, rede, EBS, Docker Compose e HTTPS via Caddy.</td><td>Alvo planejado para executar os containers <code>web</code>, <code>coletor</code> e <code>etl</code> com volume EBS compartilhado e proxy reverso Caddy.</td></tr>
+            <tr><td><strong>AWS Amplify Hosting</strong></td><td>Hospedagem gerenciada para aplicações frontend SPA/SSR com CDN e TLS automáticos.</td><td>Alternativa futura para publicar apenas o Angular em hospedagem estática, mantendo a API .NET e os serviços Python em containers na EC2.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="s1">
+      <h2>2. Próximos serviços planejados para evolução em nuvem</h2>
+      <p>Os serviços abaixo fazem parte do roadmap evolutivo e <strong>ainda não estão integrados</strong> ao fluxo em execução (que roda integralmente sem dependências AWS):</p>
+      <ol>
+        <li><b>Amazon S3</b> — armazenamento privado de arquivos Parquet por simulação concluída e dos relatórios JSON gerados.</li>
+        <li><b>AWS Lambda</b> — processamento sob demanda disparado ao salvar um Parquet em <code>processados/</code>, calculando estatísticas (média, mínimo, máximo, desvio padrão e contagem) e gravando em <code>relatorios/</code> (evitando loops).</li>
+        <li><b>Amazon DynamoDB</b> — opção gerenciada para o histórico persistente de eventos via interface <code>IRepositorioEventos</code> (alternativa em nuvem ao SQLite local).</li>
+        <li><b>Amazon SNS</b> — distribuição de alertas em caso de falha prolongada de coleta ou processamento.</li>
+        <li><b>AWS Glue Data Catalog &amp; Amazon Athena</b> — catalogação do schema Parquet no S3 e consultas SQL ad-hoc sobre múltiplas simulações.</li>
+      </ol>
+      <p><a href="06-Decisoes-Arquiteturais.html#s6">Ver a proposta detalhada de S3, Lambda e DynamoDB</a> · <a href="../Etapas-Desenvolvimento.html">Consultar etapas do projeto</a></p>
+    </section>
+
+    <footer><a href="06-Decisoes-Arquiteturais.html">← Decisões arquiteturais</a> · <a href="index.html">Central de manuais</a></footer>
+  </article>
+</main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Padronização de fins de linha entre Windows e Linux sem reescrita em massa do histórico.
+* text=auto
+
+*.cs text eol=lf
+*.csproj text eol=lf
+*.esproj text eol=lf
+*.slnx text eol=lf
+*.py text eol=lf
+*.ts text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+*.ps1 text eol=crlf
+
+*.parquet binary
+*.webp binary
+*.ico binary
+*.png binary

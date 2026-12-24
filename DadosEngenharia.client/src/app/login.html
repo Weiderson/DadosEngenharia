@@ -1,0 +1,86 @@
+<div class="login-pagina">
+  <section class="login-card" aria-labelledby="titulo-login">
+    <div class="login-topo">
+      <div class="icone-titulo">
+        <svg lucideLockKeyhole aria-hidden="true"></svg>
+      </div>
+      <div>
+        <small>Acesso autenticado</small>
+        <h1 id="titulo-login">{{ modoTroca() ? 'Alternar usuário' : 'Entrar no Painel' }}</h1>
+      </div>
+    </div>
+
+    <p class="descricao">
+      Informe um usuário configurado para acessar a telemetria industrial. A página
+      <a routerLink="/sobre">Sobre</a> permanece pública.
+    </p>
+
+    @if (avisoExpirada()) {
+      <div class="alerta-aviso" role="status">
+        <svg lucideCircleAlert aria-hidden="true"></svg>
+        <span>Sua sessão expirou. Faça login novamente para continuar.</span>
+      </div>
+    }
+
+    @if (modoTroca() && auth.autenticado()) {
+      <div class="alerta-info">
+        <span>Sessão atual: <strong>{{ auth.sessao().nomeExibicao }}</strong> ({{ auth.sessao().perfil }}).</span>
+      </div>
+    }
+
+    @if (erro()) {
+      <div class="alerta-erro" role="alert">
+        <svg lucideCircleAlert aria-hidden="true"></svg>
+        <span>{{ erro() }}</span>
+      </div>
+    }
+
+    <form (ngSubmit)="enviar()" novalidate>
+      <label class="campo">
+        <span><svg lucideUser aria-hidden="true"></svg>Usuário</span>
+        <input
+          type="text"
+          name="usuario"
+          autocomplete="username"
+          required
+          [disabled]="enviando()"
+          [(ngModel)]="usuario"
+          placeholder="Ex.: visitante ou operador">
+      </label>
+
+      <label class="campo">
+        <span><svg lucideKeyRound aria-hidden="true"></svg>Senha</span>
+        <input
+          type="password"
+          name="senha"
+          autocomplete="current-password"
+          required
+          [disabled]="enviando()"
+          [(ngModel)]="senha"
+          placeholder="Informe sua senha">
+      </label>
+
+      <div class="acoes">
+        <button class="btn-entrar" type="submit" [disabled]="enviando() || !usuario.trim() || !senha">
+          <svg lucideLogIn aria-hidden="true"></svg>
+          {{ enviando() ? 'Validando...' : 'Entrar' }}
+        </button>
+
+        @if (modoTroca() && auth.autenticado()) {
+          <a class="btn-voltar" routerLink="/">Voltar ao painel</a>
+        }
+      </div>
+    </form>
+
+    <div class="perfis-info" aria-label="Perfis de demonstração">
+      <div>
+        <strong><svg lucideEye aria-hidden="true"></svg>Visitante</strong>
+        <p>Visualiza painel, gráficos, referências e status em modo somente leitura.</p>
+      </div>
+      <div>
+        <strong><svg lucideShieldCheck aria-hidden="true"></svg>Operador</strong>
+        <p>Acesso completo para iniciar, parar e limpar dados da simulação.</p>
+      </div>
+    </div>
+  </section>
+</div>

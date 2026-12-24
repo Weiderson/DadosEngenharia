@@ -1,0 +1,57 @@
+[
+  {
+    "equipamento": "Forno 01",
+    "sensor": "Termopar Superior (TT-01)",
+    "grandeza": "Temperatura",
+    "unidade": "°C",
+    "base": 1465.0,
+    "amplitude": 35.0,
+    "ruido": 1.8,
+    "frequencia_rad_por_ciclo": 0.15,
+    "fase_graus": 0
+  },
+  {
+    "equipamento": "Forno 01",
+    "sensor": "Manômetro Câmara (PT-01)",
+    "grandeza": "Pressão",
+    "unidade": "bar",
+    "base": 1.45,
+    "amplitude": 0.25,
+    "ruido": 0.03,
+    "frequencia_rad_por_ciclo": 0.45,
+    "fase_graus": 45
+  },
+  {
+    "equipamento": "Forno 02",
+    "sensor": "Termopar Porta (TT-02)",
+    "grandeza": "Temperatura",
+    "unidade": "°C",
+    "base": 1425.0,
+    "amplitude": 30.0,
+    "ruido": 1.5,
+    "frequencia_rad_por_ciclo": 0.22,
+    "fase_graus": 90
+  },
+  {
+    "equipamento": "Compressor Principal",
+    "sensor": "Medidor Vazão (FT-01)",
+    "grandeza": "Vazão",
+    "unidade": "m³/h",
+    "base": 128.0,
+    "amplitude": 12.0,
+    "ruido": 0.9,
+    "frequencia_rad_por_ciclo": 0.3,
+    "fase_graus": 120
+  },
+  {
+    "equipamento": "Linha de Envase",
+    "sensor": "Analisador Energia (ET-01)",
+    "grandeza": "Potência",
+    "unidade": "kW",
+    "base": 365.0,
+    "amplitude": 35.0,
+    "ruido": 2.5,
+    "frequencia_rad_por_ciclo": 0.25,
+    "fase_graus": 180
+  }
+]

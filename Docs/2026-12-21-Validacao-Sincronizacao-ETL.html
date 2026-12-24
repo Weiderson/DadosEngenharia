@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Validação da sincronização do ETL · DadosEngenharia</title>
+<link rel="stylesheet" href="Manual/assets/manual.css">
+<style>
+main.home{display:block}.chapter{max-width:850px;margin:auto}.chapter section{padding:12px 0 22px;border-bottom:1px solid var(--line)}
+.chapter pre{background:#06101a;padding:16px;border-radius:10px;white-space:pre-wrap}.chapter code,.chapter pre{overflow-wrap:anywhere}
+.chapter li{margin:.6em 0}.scroll{overflow:auto}table{width:100%;border-collapse:collapse}caption,figcaption{text-align:left;font-weight:700;padding:15px 0}th,td{padding:11px;text-align:left;border-bottom:1px solid var(--line)}thead,th[colspan],.bridge{background:#739fc315}
+figure{margin:1em 0}.lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.lanes>div,.bridge{border:1px solid var(--line);border-radius:12px;text-align:center;padding:16px}.lanes span{display:block;font-size:1.45em}.lanes b{display:block;padding:12px;border-radius:8px;background:#38cfb420}.lanes>div+div b{background:#609ce62b}.bridge{margin-top:12px}footer{padding:30px 0}
+@media(max-width:540px){th,td{padding:6px;font-size:.88em;overflow-wrap:anywhere}.chapter h1{font-size:2rem;overflow-wrap:anywhere}}
+</style></head>
+<body id="top" class="g0"><header><div><div class="brand"><i><u></u><u></u><u></u></i>DadosEngenharia</div><nav><a href="Manual/index.html">Central</a> <a href="Manual/01-Arquitetura.html">Arquitetura</a></nav></div></header>
+<main class="home"><div class="chapter"><div class="hero"><div class="tag">Relatório técnico · 21 dez 2026 · atualizacoes-v2</div>
+<h1>Validação da sincronização do ETL</h1><p>Com o ETL parado por 20 segundos, a API respondeu às quatro consultas de status em cada ambiente. A separação das travas manteve o coletor online no Windows e no Linux.</p></div>
+<div class="banner"><b>Resultado local · recuperação confirmada</b><p>Os dois processos voltaram a sinalizar sem reinício. A coleta só recomeçou após um novo comando. A regressão Linux passou com as duas travas. A limpeza recusada com HTTP 409 preservou todos os sete arquivos verificados.</p></div>
+<ol><li><a href="#s0">Onde os acessos concorriam</a></li><li><a href="#s1">O que a primeira trava resolveu</a></li><li><a href="#s2">Testes no Windows e no Docker Linux</a></li><li><a href="#s3">A falha durante a pausa de 20 segundos</a></li><li><a href="#s4">Como as duas travas trabalham</a></li><li><a href="#s5">Resultados antes e depois</a></li><li><a href="#s6">Integridade dos dados e sinais de vida</a></li><li><a href="#s7">Arquivos e reprodução dos testes</a></li><li><a href="#s8">Limites da validação</a></li><li><a href="#s9">Próximas etapas</a></li></ol>
+<section id="s0"><h2>Onde os acessos concorriam</h2>
+<p>A API em C# decide quando a simulação pode começar, parar ou ser limpa. O coletor e o ETL em Python executam ciclos independentes. Uma decisão tomada no início de um ciclo podia perder a validade antes da gravação.</p>
+<ul><li><b>Início simultâneo.</b> Duas requisições podiam encontrar a simulação parada e regravar a hora inicial, prolongando a sessão.</li>
+<li><b>Parada durante a coleta.</b> O coletor podia verificar a flag, receber uma parada e ainda publicar um TXT.</li>
+<li><b>Limpeza durante o ETL.</b> Um lote já lido em memória podia recriar o Parquet depois da exclusão. O arquivamento também podia encontrar um TXT já removido.</li>
+<li><b>Leitura concorrente.</b> Entre verificar a existência do Parquet e abrir o caminho, a versão podia mudar ou desaparecer.</li></ul></section>
+<section id="s1"><h2>O que a primeira trava resolveu</h2>
+<p>O primeiro desenho usou o byte inicial de <code>.simulacao.lock</code> para todas as operações. O .NET usou <code>FileStream.Lock(0, 1)</code>. O Python usou <code>msvcrt.locking</code> no Windows e <code>fcntl.lockf</code> no Linux. O fechamento do descritor libera a trava. A presença do arquivo no disco é normal.</p>
+<p>Um <code>SemaphoreSlim</code> também serializa os acessos locais da API, pois no Linux a trava de registro pertence ao processo. A API passou a verificar e alterar a flag sob proteção, sem reiniciar o relógio de uma sessão ativa. O mesmo bloqueio cobria o ciclo inteiro do ETL. Essa escolha funcionou com ciclos curtos, mas vinculou a disponibilidade de todos os serviços à duração do lote.</p></section>
+<section id="s2"><h2>Testes no Windows e no Docker Linux</h2>
+<p>Os testes usaram cópias dos scripts e dados temporários. No Docker Desktop, a API ASP.NET 10 e os processos Python 3.13 rodaram em dois containers Linux com um volume nativo compartilhado em <code>/dados</code>, sem publicar portas no host. O ambiente utilizou NumPy 2.5.5 e Polars 2.2.0.</p>
+<div class="scroll"><table><caption>Validações com a trava única</caption><thead><tr><th>Ambiente</th><th>Procedimento e resultado</th></tr></thead><tbody>
+<tr><th>Windows</th><td>O início simultâneo preservou a hora inicial. A limpeza foi rejeitada durante a simulação. Leitura, parada e limpeza passaram. A interrupção individual de cada serviço manteve o outro online.</td></tr>
+<tr><th>Windows</th><td>Um registro antigo foi filtrado. A flag recuada em 301 segundos encerrou a sessão. O controle por PowerShell confirmou as paradas e os reinícios.</td></tr>
+<tr><th>Linux</th><td>Três ciclos com oito inícios simultâneos e vinte chamadas concorrentes por ciclo. Nas 75 verificações após a limpeza, nenhum TXT reapareceu e a API continuou retornando 404 para o Parquet.</td></tr>
+<tr><th>Linux</th><td>Com a trava ocupada, a API aguardou. Após SIGKILL no processo Python que a detinha, a API respondeu dentro do prazo de três segundos. O arquivo de trava permaneceu no volume.</td></tr>
+</tbody></table></div>
+<p>A API compilou em Release sem erros ou avisos. O Angular compilou com 511,51 kB no pacote inicial, 11,51 kB acima do orçamento. As rotas do pacote foram conferidas com os endpoints da API.</p></section>
+<section id="s3"><h2>A falha durante a pausa de 20 segundos</h2>
+<p>Encerrar um processo libera seus descritores. Para testar um processo ainda vivo, o ensaio seguinte inseriu uma pausa de 20 segundos na cópia do ETL, depois de adquirir a trava e antes de processar o lote. A API recebeu consultas de status aos 2, 7, 12 e 16 segundos, com prazo de 3 segundos por chamada. A idade dos sinais foi medida diretamente nos arquivos.</p>
+<p>Nos dois sistemas, todas as consultas de status excederam o prazo. A espera bloqueou a renovação do coletor e impediu a API de informar qual serviço estava atrasado. No Windows, o coletor saiu com código 1 após <code>Resource deadlock avoided</code>. No Linux, aguardou a liberação e voltou a funcionar.</p></section>
+<section id="s4"><h2>Como as duas travas trabalham</h2>
+<figure><figcaption>Sincronização entre API, coletor e ETL</figcaption>
+<div class="lanes"><div><strong>API .NET e coletor</strong><span>↓</span><b>Estado<br><code>.simulacao.lock</code></b><span>↓</span>Flag, heartbeats e publicação do TXT</div>
+<div><strong>ETL Python</strong><span>↓</span><b>Processamento<br><code>.processamento.lock</code></b><span>↓</span>TXT → Parquet → arquivamento</div></div>
+<div class="bridge"><b>Fim do ciclo do ETL</b><br>Libera processamento → adquire estado → atualiza o heartbeat → libera estado</div>
+<div class="bridge"><b>Limpeza pela API</b><br>Adquire estado → verifica se a sessão parou → tenta obter processamento<br>Disponível → limpa sob as duas travas · Ocupado → HTTP 409</div></figure>
+<p>O ETL solta a trava de processamento antes de pedir a de estado. A limpeza não espera pelo ETL enquanto mantém o estado bloqueado. Assim, um lote demorado não impede o coletor de renovar seu sinal nem a API de consultar a sessão.</p>
+<p>Parar impede novas coletas. Os TXT já publicados ainda podem ser processados. Só uma limpeza concluída confirma a exclusão. Se a simulação continua ativa, a API rejeita a limpeza com HTTP 400.</p></section>
+<section id="s5"><h2>Resultados antes e depois</h2>
+<div class="scroll"><table><caption>Pausa de 20 s · uma execução por configuração e ambiente</caption><thead><tr><th scope="col">Medição</th><th scope="col">Windows</th><th scope="col">Linux Docker</th></tr></thead><tbody>
+<tr><th colspan="3">Antes · trava única</th></tr>
+<tr><th>Status dentro de 3 s</th><td>0 de 4</td><td>0 de 4</td></tr>
+<tr><th>Idade do coletor aos 16 s</th><td>17,25 s</td><td>17,09 s</td></tr>
+<tr><th>Idade do ETL aos 16 s</th><td>18,07 s</td><td>17,01 s</td></tr>
+<tr><th>Após a liberação</th><td>Coletor encerrado</td><td>Ambos online</td></tr>
+<tr><th colspan="3">Depois · travas separadas</th></tr>
+<tr><th>Status dentro de 3 s</th><td>4 de 4</td><td>4 de 4</td></tr>
+<tr><th>Maior latência de status observada</th><td>5 ms</td><td>12 ms</td></tr>
+<tr><th>Idade do coletor aos 16 s</th><td>1,63 s</td><td>1,18 s</td></tr>
+<tr><th>Idade do ETL aos 16 s</th><td>17,02 s</td><td>17,08 s</td></tr>
+<tr><th>3 s após a liberação</th><td colspan="2">Mesmos processos online, simulação parada</td></tr>
+<tr><th>Novo início após limpeza</th><td>3 registros</td><td>3 registros</td></tr>
+</tbody></table></div>
+<p>Aos 2 e 7 segundos, os dois serviços estavam online. Aos 12 e 16 segundos, somente o ETL estava offline. Aos 16 segundos, a parada respondeu 200, o início retornou 400 e a leitura retornou 404 porque o primeiro Parquet ainda não havia sido publicado.</p>
+<p>A limpeza retornou <b>409 em 11 ms no Windows e 22 ms no Linux</b>. Após a liberação, a limpeza foi aceita e um novo início produziu dados. A suíte de sincronização do Windows também passou novamente.</p>
+<h3>Regressão no Docker Linux com as duas travas</h3>
+<p>O ensaio repetiu três ciclos com oito inícios simultâneos e vinte chamadas concorrentes por ciclo, entre leituras, paradas, limpezas e consultas de status. Após cada limpeza final, foram feitas 25 verificações. Em todas as 75, a API retornou 404 para o Parquet e nenhum TXT reapareceu. A interrupção individual dos serviços preservou o outro heartbeat. O encerramento forçado do processo que detinha a trava de estado liberou a consulta de status em até três segundos.</p>
+<h3>Limpeza com dados existentes e ETL travado</h3>
+<p>Em uma nova simulação, o primeiro lote gerou três registros. O ETL permaneceu vivo e reteve a trava de processamento por 20 segundos no ciclo seguinte. Quando o sinal do ETL venceu, o coletor continuou online e a sessão parou.</p>
+<div class="scroll"><table><caption>Resultado da tentativa de limpeza no volume isolado</caption><thead><tr><th>Etapa</th><th>Resultado observado</th></tr></thead><tbody>
+<tr><th>Durante a pausa</th><td><code>POST /api/simulacao/limpar</code> retornou <b>HTTP 409 em 1,27 ms</b>.</td></tr>
+<tr><th>Integridade</th><td>O Parquet, o TXT arquivado e os cinco TXT pendentes mantiveram os mesmos caminhos e conteúdo byte a byte. A API devolveu os mesmos três registros.</td></tr>
+<tr><th>Recuperação</th><td>O mesmo ETL retomou o processamento dos cinco TXT. O lote terminou com 18 registros no total.</td></tr>
+<tr><th>Nova limpeza</th><td>A API aceitou a operação. Após três segundos, a consulta retornou 404 e não havia TXT no volume.</td></tr>
+</tbody></table></div>
+<p>O tempo de 1,27 ms corresponde a uma única tentativa com dados existentes. As medições anteriores de 11 ms e 22 ms correspondem à pausa antes da primeira publicação.</p></section>
+<section id="s6"><h2>Integridade dos dados e sinais de vida</h2>
+<ul><li><b>Publicação atômica.</b> O coletor termina o TXT temporário antes de usar <code>os.replace</code>. O ETL só seleciona arquivos <code>*.txt</code>, substitui o Parquet pelo temporário concluído e depois arquiva os TXT. A API publica a flag por renomeação.</li>
+<li><b>Leitura.</b> A API abre uma versão do Parquet e usa o mesmo descritor para o ETag e a leitura. Uma resposta iniciada antes da limpeza pode terminar com a versão anterior.</li>
+<li><b>Retenção.</b> Ao incorporar novos lotes, o ETL mantém as últimas 24 horas no Parquet e elimina duplicatas por data e hora, equipamento e sensor. Esse filtro não apaga os TXT arquivados.</li>
+<li><b>Disponibilidade.</b> O coletor renova <code>coletor.online</code> a cada ciclo de aproximadamente 2 s. O ETL renova <code>processador.online</code> após o ciclo e espera 1 s. Um sinal com mais de 10 s indica indisponibilidade.</li>
+<li><b>Sessão.</b> A simulação dura até 300 s. Um sinal vencido interrompe a sessão. Hoje é preciso solicitar um novo início após a recuperação.</li></ul></section>
+<section id="s7"><h2>Arquivos e reprodução dos testes</h2>
+<h3>Arquivos envolvidos na sincronização</h3>
+<ul><li><code>DadosEngenharia.Server/Controllers/</code> — <code>SimulacaoController.cs</code> controla sessão e limpeza. <code>RegistrosParquetController.cs</code> abre a versão de leitura. O novo <code>TravaDados.cs</code> coordena os bloqueios.</li>
+<li><code>Scripts_ETL/</code> — <code>heartbeat.py</code> fornece sinais e travas. <code>coletor_dados.py</code> protege a publicação. <code>processar_dados_campo.py</code> separa processamento e renovação do sinal.</li>
+<li><code>rodar_teste_local.py</code> e <code>controlar.ps1</code> gerenciam os processos e confirmam a parada. O <code>.gitignore</code> exclui sinais de controle e arquivos de trava.</li>
+<li>O <a href="Manual/01-Arquitetura.html#fluxo6">guia de arquitetura</a> registra o ensaio. A <a href="Manual/index.html">central</a> reúne os guias e este relatório.</li></ul>
+<h3>Repetir no Windows</h3>
+<p>Na raiz do projeto, use Python com as dependências de <code>Scripts_ETL/requirements.txt</code>. O primeiro teste procura a API em Debug e o segundo em Release.</p>
+<pre><code>dotnet build DadosEngenharia.Server -p:ApiOnly=true
+python tests/teste_sincronizacao.py
+dotnet build DadosEngenharia.Server -c Release -p:ApiOnly=true
+python tests/teste_travamento.py</code></pre>
+<p>No Linux, execute <code>python tests/teste_travamento.py --docker</code> em um container de teste com a mesma rede da API de teste na porta 8080. Monte um volume vazio e exclusivo em <code>/dados</code> nos dois containers e configure <code>Dados__PastaBase=/dados</code> na API. O ensaio envia comandos de limpeza. Nunca o aponte para uma base em uso.</p></section>
+<section id="s8"><h2>Limites da validação</h2>
+<p>As latências são amostras locais. O ensaio pausou o ETL antes do lote e não simulou falha de disco durante a substituição, bloqueio prolongado da trava de estado ou carga contínua. A publicação atômica de um arquivo não torna o lote e o arquivamento uma transação única.</p>
+<p>A regressão adicional com a base preenchida foi executada em um ensaio isolado no Docker Linux. O teste salvo em <code>tests/teste_travamento.py</code> cobre a pausa antes do primeiro Parquet. Ainda falta conferir a mensagem de conflito no Angular e repetir o cenário de base preenchida no Windows.</p>
+<p>Não houve teste visual completo no navegador, ensaio de 300 segundos em tempo real, validação em armazenamento de rede ou implantação na EC2.</p></section>
+<section id="s9"><h2>Próximas etapas</h2>
+<ol><li><b>Regressão de concorrência no Linux · concluída.</b> Três ciclos e 75 verificações passaram com as travas separadas.</li>
+<li><b>HTTP 409 · validado na API Linux.</b> Conferir o aviso no painel e incorporar a verificação dos arquivos preenchidos à suíte automatizada.</li>
+<li><b>Realizar um commit de segurança.</b> Revisar o diff e os arquivos novos, separando os testes e a documentação dos dados gerados.</li>
+<li><b>Implementar a retomada automática da simulação.</b> Distinguir falha temporária de parada manual e respeitar o tempo restante da sessão.</li>
+<li><b>Implementar o histórico de eventos.</b> Registrar início, parada, expiração, indisponibilidade e recuperação.</li>
+<li><b>Integrar Lambda e DynamoDB.</b> Definir o formato dos eventos e evitar duplicação em reenvios.</li>
+<li><b>Implantar na EC2.</b> Validar capacidade, volumes, isolamento de outros containers na instância e procedimento de reversão antes da implantação.</li></ol></section><footer><a href="#top">Voltar ao topo</a> · <a href="Manual/index.html">Central de manuais</a></footer></div></main></body></html>

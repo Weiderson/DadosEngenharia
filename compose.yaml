@@ -1,0 +1,114 @@
+name: dadosengenharia
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: DadosEngenharia.Server/Dockerfile
+    image: dadosengenharia-web:local
+    restart: unless-stopped
+    stop_grace_period: 15s
+    env_file:
+      - path: ${DADOS_ENV_FILE:-.env.docker}
+        required: false
+        format: raw
+    environment:
+      TZ: America/Sao_Paulo
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      Dados__PastaBase: /var/dados_engenharia
+      Seguranca__PastaChavesDataProtection: /var/dados_engenharia_chaves
+      AllowedHosts: ${DADOS_ALLOWED_HOSTS:-localhost;127.0.0.1;[::1]}
+      ProxyReverso__LimiteEncaminhamentos: "1"
+      ProxyReverso__RedesConfiaveis__0: ${DADOS_PROXY_SUBNET:-172.30.240.0/24}
+    volumes:
+      - dados_telemetria:/var/dados_engenharia
+      - dados_chaves:/var/dados_engenharia_chaves
+    networks:
+      - rede_proxy
+    expose:
+      - "8080"
+
+  coletor:
+    build:
+      context: ./Scripts_ETL
+      dockerfile: Dockerfile
+    image: dadosengenharia-etl:local
+    command: ["python", "-u", "coletor_dados.py"]
+    restart: unless-stopped
+    stop_grace_period: 10s
+    network_mode: none
+    environment:
+      TZ: America/Sao_Paulo
+      DADOS_FUSO_HORARIO: America/Sao_Paulo
+      DADOS_PASTA_BASE: /var/dados_engenharia
+    volumes:
+      - dados_telemetria:/var/dados_engenharia
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys, heartbeat as hb; sys.exit(0 if hb.online(hb.coletor, 15) else 1)"]
+      interval: 10s
+      timeout: 4s
+      start_period: 10s
+      retries: 3
+
+  etl:
+    build:
+      context: ./Scripts_ETL
+      dockerfile: Dockerfile
+    image: dadosengenharia-etl:local
+    command: ["python", "-u", "processar_dados_campo.py"]
+    restart: unless-stopped
+    stop_grace_period: 15s
+    network_mode: none
+    environment:
+      TZ: America/Sao_Paulo
+      DADOS_FUSO_HORARIO: America/Sao_Paulo
+      DADOS_PASTA_BASE: /var/dados_engenharia
+    volumes:
+      - dados_telemetria:/var/dados_engenharia
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys, heartbeat as hb; sys.exit(0 if hb.online(hb.processador, 15) else 1)"]
+      interval: 10s
+      timeout: 4s
+      start_period: 10s
+      retries: 3
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    stop_grace_period: 10s
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      TZ: America/Sao_Paulo
+      DADOS_CADDY_SITE: ${DADOS_CADDY_SITE:-localhost, 127.0.0.1}
+      DADOS_CADDY_TLS: ${DADOS_CADDY_TLS:-internal}
+    ports:
+      - "127.0.0.1:${DADOS_HTTP_PORT:-8480}:80"
+      - "127.0.0.1:${DADOS_HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - rede_proxy
+    healthcheck:
+      test: ["CMD", "wget", "--no-check-certificate", "-qO-", "--header=Host: localhost", "https://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 4s
+      start_period: 15s
+      retries: 3
+
+networks:
+  rede_proxy:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${DADOS_PROXY_SUBNET:-172.30.240.0/24}
+
+volumes:
+  dados_telemetria:
+  dados_chaves:
+  caddy_data:
+  caddy_config:

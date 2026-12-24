@@ -1,0 +1,1456 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Auditoria Técnica Completa · branch atualizacoes-v2 · DadosEngenharia</title>
+  <link rel="stylesheet" href="assets/manual.css">
+  <style>
+    main.home { display: block; }
+    .chapter { max-width: 980px; margin: auto; }
+    .chapter section { padding: 20px 26px 26px; margin-bottom: 22px; }
+    .chapter pre { overflow: auto; background: #06101a; padding: 14px 16px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #22384c; }
+    .chapter code { overflow-wrap: anywhere; }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 18px 0; }
+    .kpi { background: #0a1826; border: 1px solid #263b50; border-radius: 10px; padding: 14px 16px; }
+    .kpi small { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+    .kpi strong { display: block; font-size: 24px; margin-top: 4px; color: #f3f8ff; }
+    .kpi.crit strong { color: #ff7b89; }
+    .kpi.alto strong { color: #ff9b97; }
+    .kpi.med strong { color: #ffd181; }
+    .kpi.bx strong { color: #8acaff; }
+    .kpi.ok strong { color: #64e5bb; }
+
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font: 700 12px/1.6 Consolas, monospace; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+    .sev-crit { background: #4a1420; color: #ff99a4; border: 1px solid #a8324a; }
+    .sev-alto { background: #441b1e; color: #ffa6a2; border: 1px solid #b84a45; }
+    .sev-medio { background: #3b2d14; color: #ffd88a; border: 1px solid #a37828; }
+    .sev-baixo { background: #132c44; color: #90d1ff; border: 1px solid #2e6d9e; }
+    .sev-info { background: #1e2a38; color: #c4d4e4; border: 1px solid #455c74; }
+
+    .st-ok { background: #0f362c; color: #64e5bb; border: 1px solid #288569; }
+    .st-fail { background: #47181d; color: #ff9b97; border: 1px solid #b84a45; }
+    .st-na { background: #262f3a; color: #b7c7d8; border: 1px solid #4c5f73; }
+    .st-warn { background: #3b2d14; color: #ffd88a; border: 1px solid #a37828; }
+
+    .finding { background: #0a1826; border: 1px solid #263b50; border-left: 4px solid #64e5bb; border-radius: 10px; padding: 16px 18px; margin: 14px 0; break-inside: avoid; }
+    .finding.f-alto { border-left-color: #ef6c68; }
+    .finding.f-medio { border-left-color: #f5b953; }
+    .finding.f-baixo { border-left-color: #5bb5f5; }
+    .finding.f-info { border-left-color: #7c96b0; }
+    .finding-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .finding-head h3 { margin: 0; font-size: 18px; }
+    .finding dl { margin: 8px 0 0; display: grid; grid-template-columns: 145px 1fr; gap: 6px 12px; font-size: 15px; }
+    .finding dt { color: #8cb2cf; font-weight: 600; }
+    .finding dd { margin: 0; color: #d6e4f0; }
+
+    .toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px 18px; padding-left: 20px; }
+    .toc li { margin: 2px 0; }
+    .scroll table { min-width: 640px; }
+    td:first-child { width: auto; }
+    .num-col { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .flow-box { margin: 18px 0; padding: 16px; background: #091623; border: 1px solid #284056; border-radius: 12px; overflow: auto; }
+    .flow-box svg { display: block; width: 100%; min-width: 560px; max-width: 880px; margin: auto; }
+    .flow-box figcaption { color: var(--mint); font-weight: 600; margin-bottom: 10px; }
+    .note-box { background: #10263a; border-left: 4px solid #88c7ff; padding: 14px 16px; border-radius: 8px; margin: 14px 0; }
+    footer { padding: 26px 0 40px; }
+
+    @media (max-width: 680px) {
+      .finding dl { grid-template-columns: 1fr; gap: 2px; }
+      .finding dt { margin-top: 8px; }
+      .chapter section { padding: 16px; }
+    }
+  </style>
+</head>
+<body id="top" class="g0">
+<header>
+  <div>
+    <div class="brand"><i><u></u><u></u><u></u></i>DadosEngenharia</div>
+    <nav>
+      <a href="index.html">Central</a>
+      <a href="01-Arquitetura.html">Arquitetura</a>
+      <a href="05-Simulacao-Sensores.html">Simulação</a>
+      <a href="06-Decisoes-Arquiteturais.html">Decisões</a>
+    </nav>
+  </div>
+</header>
+
+<main class="home">
+  <div class="chapter">
+    <div class="hero">
+      <div class="tag">Auditoria Técnica Completa · 23 dez 2026 · branch atualizacoes-v2</div>
+      <h1>Relatório de Auditoria Técnica</h1>
+      <p>Avaliação ponta a ponta de arquitetura, SOLID, Clean Code, API .NET 10, Angular 22 + Chart.js, serviços Python (Polars/NumPy/Parquet), concorrência, segurança, desempenho, documentação e testes em ambiente isolado.</p>
+    </div>
+
+    <div class="banner">
+      <b>Atualização · Etapas 1 a 7 implementadas e revalidadas (0 Críticos, 0 Altos, 0 Médios e 0 Baixos abertos · 18 achados fechados)</b>
+      <p><b>Etapas 1–4.1:</b> A-01, A-02, M-01 a M-07, B-01 a B-06 e I-02. <b>Etapa 5 + Revisão:</b> A-03 (segurança, PBKDF2 220k OWASP, CSRF nativo + <code>sid</code>, limitador com teto de memória e proteção anti-cache compartilhado). <b>Etapa 6:</b> Dockerfiles multi-stage Linux, <code>compose.yaml</code>, Caddy HTTPS, travas cross-container <code>.NET ↔ Python</code> (B-06 validado no Linux) e sessão real de 300 s. <b>Etapa 7:</b> I-03 concluído com <b>39 testes unitários xUnit</b> em <code>DadosEngenharia.Server.Tests</code> usando <code>TimeProvider</code> (sem esperas reais), aprovados no Windows e no Docker Linux com <b>100% de linhas</b> em <code>MonitorSimulacao</code>, <code>HashSenha</code>, <code>ServicoAutenticacao</code>, <code>ProvedorDadosSessaoCsrf</code>, <code>OpcoesAutenticacao</code> e métodos públicos/principais de <code>RepositorioParquet</code>, mais <b>95,5%</b> em <code>LimitadorTentativasLogin</code>. Resta pendente apenas a parte de CI/CD (GitHub Actions/GHCR) de <b>I-01</b>. Não houve <code>git commit</code>, <code>push</code>, <code>merge</code> ou <code>deploy</code>.</p>
+    </div>
+
+    <div class="meta-grid">
+      <div class="kpi crit"><small>Crítico (aberto)</small><strong>0</strong></div>
+      <div class="kpi alto"><small>Alto (aberto / total)</small><strong>0 / 3</strong></div>
+      <div class="kpi med"><small>Médio (aberto / total)</small><strong>0 / 7</strong></div>
+      <div class="kpi bx"><small>Baixo (aberto / total)</small><strong>0 / 6</strong></div>
+      <div class="kpi"><small>Informativo (parcial)</small><strong>1 / 3 (I-01 CI)</strong></div>
+      <div class="kpi ok"><small>Corrigidos (Etapas 1–7)</small><strong>18 + I-01 Docker</strong></div>
+    </div>
+
+    <section id="indice">
+      <h2>Sumário</h2>
+      <ol class="toc">
+        <li><a href="#s1">Escopo, branch e ambiente</a></li>
+        <li><a href="#s2">Arquitetura, SOLID e Clean Code</a></li>
+        <li><a href="#s3">API .NET, Angular e Python</a></li>
+        <li><a href="#s4">ETL Polars/NumPy e Parquet legado</a></li>
+        <li><a href="#s5">Chart.js e navegador real</a></li>
+        <li><a href="#s6">Concorrência, travas, heartbeats e ETag</a></li>
+        <li><a href="#s7">Segurança, desempenho e Windows/Linux</a></li>
+        <li><a href="#s8">Consistência dos manuais e página Sobre</a></li>
+        <li><a href="#s9">Catálogo completo de achados (19)</a></li>
+        <li><a href="#s10">Matriz de testes automatizados e isolados</a></li>
+        <li><a href="#s11">Recomendações priorizadas e limitações</a></li>
+        <li><a href="#s12">Evidências da Etapa 1 (A-01, A-02 e M-01)</a></li>
+        <li><a href="#s13">Evidências da Etapa 2 (M-03, M-04 e teste permanente)</a></li>
+        <li><a href="#s14">Evidências da Etapa 3 (M-05, M-06, M-07 e B-01)</a></li>
+        <li><a href="#s15">Evidências da Etapa 4 (M-02 e benchmark 129.600 linhas)</a></li>
+        <li><a href="#s16">Evidências da Etapa 4.1 (B-02 a B-06 e I-02)</a></li>
+        <li><a href="#s17">Evidências da Etapa 5 (A-03 · Segurança e controle de acesso)</a></li>
+        <li><a href="#s18">Evidências da Etapa 6 (I-01 Docker Compose e B-06 validação Linux)</a></li>
+        <li><a href="#s19">Evidências da Etapa 7 (I-03 · Testes unitários .NET com xUnit)</a></li>
+        <li><a href="#s20">Evidências das Etapas 9 e 9.1 (Auditoria e preparação para publicação pública)</a></li>
+      </ol>
+    </section>
+
+    <!-- 1. ESCOPO -->
+    <section id="s1">
+      <h2>1. Escopo, branch e ambiente medido</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Item</th><th>Valor verificado</th></tr></thead>
+          <tbody>
+            <tr><td>Repositório / Branch</td><td><code>DadosEngenharia</code> · branch <code>atualizacoes-v2</code></td></tr>
+            <tr><td>Commit HEAD</td><td><code>686016e</code> (<em>feat: implementar sincronizacao independente do ETL, controle de processos, testes de resiliencia e documentacao tecnica</em>)</td></tr>
+            <tr><td>Estado da árvore no início</td><td>26 arquivos modificados (<code>M</code>) e 14 não rastreados (<code>??</code>), incluindo <code>MonitorSimulacao.cs</code>, <code>sobre.*</code>, <code>shell.ts</code>, <code>teste_enriquecimento.py</code>, <code>teste_https.py</code> e o artefato residual <code>DadosEngenharia.Server/Dados/simulacao.saldo</code>.</td></tr>
+            <tr><td>Sistema Operacional</td><td>Windows (<code>win32</code>) · PowerShell 5.1</td></tr>
+            <tr><td>Runtime .NET</td><td>SDK <code>11.0.101</code> · Target <code>net10.0</code> · <code>Parquet.Net 6.1.0</code> · <code>Scalar.AspNetCore 2.18.7</code></td></tr>
+            <tr><td>Runtime Python</td><td><code>Python 3.13.17</code> · <code>NumPy 2.5.5</code> · <code>Polars 2.2.0</code></td></tr>
+            <tr><td>Runtime Frontend</td><td><code>Node.js v26.15.0</code> · <code>npm 12.2.3</code> · <code>Angular 22.3.x</code> · <code>Chart.js 4.6.3</code> · <code>Vitest 5.1.2</code></td></tr>
+            <tr><td>Docker local</td><td>Docker Desktop <code>29.9.3</code> disponível, porém sem <code>Dockerfile</code>/<code>compose.yaml</code> versionados na branch.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note-box">
+        <b>Nota sobre a execução dos testes:</b> Todos os testes e benchmarks foram executados em diretórios temporários isolados (<code>DADOS_PASTA_BASE</code> / <code>Dados__PastaBase</code> exclusivos e portas loopback efêmeras), sem ler ou alterar <code>DadosEngenharia.Server/Dados</code> nem containers de terceiros.
+      </div>
+    </section>
+
+    <!-- 2. ARQUITETURA, SOLID E CLEAN CODE -->
+    <section id="s2">
+      <h2>2. Arquitetura, SOLID e Clean Code</h2>
+      <p>A arquitetura demonstra com clareza o fluxo desacoplado de telemetria industrial (coletor → TXT → ETL Polars/NumPy → Parquet → API .NET → Angular) e o fluxo de controle autônomo via <code>MonitorSimulacao</code> (<code>BackgroundService</code> com cadência de 250 ms sob trava de arquivo). A separação de processos e travas independentes é coerente com o propósito da demonstração.</p>
+
+      <figure class="flow-box">
+        <figcaption>Fluxo efetivamente implementado na branch atualizacoes-v2</figcaption>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 270" role="img" aria-label="Fluxo implementado na branch atualizacoes-v2">
+          <defs>
+            <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+              <path d="M0 0 L6 3 L0 6Z" fill="#7dd3fc"/>
+            </marker>
+          </defs>
+          <g font-family="Segoe UI, sans-serif" text-anchor="middle" fill="#e2effa" font-size="13">
+            <!-- Linha 1: Dados -->
+            <rect x="10" y="18" width="125" height="60" rx="8" fill="#10263a" stroke="#64e5bb"/>
+            <text x="72" y="42" font-weight="700" fill="#64e5bb">sensores.json</text>
+            <text x="72" y="61" font-size="11.5">Catálogo + base</text>
+
+            <path d="M135 48 H162" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <rect x="165" y="18" width="135" height="60" rx="8" fill="#10263a" stroke="#64e5bb"/>
+            <text x="232" y="42" font-weight="700" fill="#64e5bb">coletor_dados.py</text>
+            <text x="232" y="61" font-size="11.5">NumPy · 3 leituras/2s</text>
+
+            <path d="M300 48 H327" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <rect x="330" y="18" width="105" height="60" rx="8" fill="#232042" stroke="#9e8ef0"/>
+            <text x="382" y="42" font-weight="700" fill="#c7bfff">entrada/*.txt</text>
+            <text x="382" y="61" font-size="11.5">.tmp → replace</text>
+
+            <path d="M435 48 H462" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <rect x="465" y="18" width="145" height="60" rx="8" fill="#10263a" stroke="#64e5bb"/>
+            <text x="537" y="42" font-weight="700" fill="#64e5bb">processar_dados</text>
+            <text x="537" y="61" font-size="11.5">Polars + NumPy · 24h</text>
+
+            <path d="M610 48 H637" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <rect x="640" y="18" width="105" height="60" rx="8" fill="#232042" stroke="#9e8ef0"/>
+            <text x="692" y="42" font-weight="700" fill="#c7bfff">Parquet (9 cols)</text>
+            <text x="692" y="61" font-size="11.5">+ Ref / Desvio</text>
+
+            <path d="M745 48 H772" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <rect x="775" y="18" width="75" height="175" rx="8" fill="#10263a" stroke="#ffd181"/>
+            <text x="812" y="95" font-weight="700" fill="#ffd181">Angular</text>
+            <text x="812" y="114" font-size="11">Signals</text>
+            <text x="812" y="130" font-size="11">Chart.js</text>
+            <text x="812" y="146" font-size="11">ETag 304</text>
+
+            <!-- Linha 2: Controle & API -->
+            <rect x="165" y="128" width="160" height="65" rx="8" fill="#132e35" stroke="#38a97a"/>
+            <text x="245" y="152" font-weight="700" fill="#86efac">Heartbeats</text>
+            <text x="245" y="170" font-size="11.5">coletor.online / processador.online</text>
+            <text x="245" y="185" font-size="11">tolerância 10 s</text>
+
+            <rect x="370" y="128" width="205" height="65" rx="8" fill="#10263a" stroke="#88c7ff"/>
+            <text x="472" y="152" font-weight="700" fill="#88c7ff">MonitorSimulacao (.NET)</text>
+            <text x="472" y="170" font-size="11.5">250 ms · 300 s · simulacao.restante</text>
+            <text x="472" y="185" font-size="11">pausa / retomada sem navegador</text>
+
+            <rect x="610" y="128" width="135" height="65" rx="8" fill="#10263a" stroke="#88c7ff"/>
+            <text x="677" y="152" font-weight="700" fill="#88c7ff">Controllers API</text>
+            <text x="677" y="170" font-size="11.5">/simulacao/*</text>
+            <text x="677" y="185" font-size="11">/registrosparquet</text>
+
+            <path d="M232 78 V126" stroke="#7dd3fc" stroke-width="1.6" marker-end="url(#arr)"/>
+            <path d="M510 78 V105 H285 V126" fill="none" stroke="#7dd3fc" stroke-width="1.6" marker-end="url(#arr)"/>
+            <path d="M325 160 H367" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+            <path d="M575 160 H607" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+            <path d="M692 78 V126" stroke="#7dd3fc" stroke-width="1.6" marker-end="url(#arr)"/>
+            <path d="M745 160 H772" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <!-- Travas -->
+            <rect x="10" y="218" width="840" height="38" rx="8" fill="#1a1f2e" stroke="#475569"/>
+            <text x="430" y="241" font-size="12" fill="#cbd5e1">Travas: <tspan fill="#64e5bb" font-weight="700">.simulacao.lock</tspan> (estado, heartbeats, TXT, abertura Parquet) · <tspan fill="#ffd181" font-weight="700">.processamento.lock</tspan> (ETL, Parquet, arquivamento, limpeza 409)</text>
+          </g>
+        </svg>
+      </figure>
+
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Princípio / Critério</th><th>Avaliação</th><th>Evidências principais</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><b>SRP</b> (Responsabilidade Única)</td>
+              <td><span class="badge st-warn">Parcial</span></td>
+              <td><b>Bom:</b> <code>SimulacaoController</code> delega transições para <code>MonitorSimulacao</code>; Python separa <code>heartbeat.py</code>, <code>coletor_dados.py</code>, <code>processar_dados_campo.py</code> e <code>rodar_teste_local.py</code>; <code>Sobre</code> e <code>Shell</code> separados.<br><b>A melhorar:</b> <code>app.ts</code> (363 linhas) mistura HTTP/ETag, polling, cronômetro, formatação e ciclo de vida do Chart.js (M-07); <code>MonitorSimulacao.cs</code> mistura <code>BackgroundService</code>, I/O de disco e máquina de estados.</td>
+            </tr>
+            <tr>
+              <td><b>OCP</b> (Aberto/Fechado)</td>
+              <td><span class="badge st-ok">Adequado</span></td>
+              <td>Catálogo <code>sensores.json</code> permite adicionar/alterar sensores sem editar código; evolução para 9 colunas no Parquet preservou compatibilidade com arquivos antigos via <code>diagonal_relaxed</code> e propriedades anuláveis em C#.</td>
+            </tr>
+            <tr>
+              <td><b>LSP</b> (Substituição de Liskov)</td>
+              <td><span class="badge st-ok">Adequado</span></td>
+              <td>Não há hierarquias de herança frágeis. Apenas <code>RegistrosParquetController</code> herda <code>Controller</code> (com suporte a Views) desnecessariamente em vez de <code>ControllerBase</code> (B-04).</td>
+            </tr>
+            <tr>
+              <td><b>ISP</b> (Segregação de Interfaces)</td>
+              <td><span class="badge st-ok">Pragmático</span></td>
+              <td>Sem interfaces artificiais desnecessárias; DTOs (<code>StatusSimulacao</code>, <code>RegistrosParquet</code>) são objetivos e enxutos.</td>
+            </tr>
+            <tr>
+              <td><b>DIP</b> (Inversão de Dependência)</td>
+              <td><span class="badge st-warn">Parcial</span></td>
+              <td><code>MonitorSimulacao</code> acopla-se diretamente a <code>File.*</code>, <code>DateTime.UtcNow</code> e <code>TravaDados.Adquirir</code> estático; <code>app.ts</code> acopla-se diretamente a <code>HttpClient</code> e <code>new Chart(...)</code>. Isso impediu testes unitários .NET da máquina de estados e forçou mock global de <code>chart.js</code> em <code>app.spec.ts</code>.</td>
+            </tr>
+            <tr>
+              <td><b>DRY / Clean Code</b></td>
+              <td><span class="badge st-warn">Parcial</span></td>
+              <td>Nomes em português claros e domínio consistente. Pontos de atenção: resolução de <code>Dados:PastaBase</code> repetida em 3 arquivos C# (<code>Program.cs:47</code>, <code>MonitorSimulacao.cs:9</code>, <code>RegistrosParquetController.cs:27</code>); <code>using</code> ocioso e tabs mistos em <code>RegistrosParquet.cs</code>; <code>timerRelogio: any</code> em <code>app.ts:40</code>; ausência de <code>try/except</code> no loop principal do ETL.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. REVISÃO POR CAMADA -->
+    <section id="s3">
+      <h2>3. Revisão da API .NET, Angular e Serviços Python</h2>
+      <h3>API .NET 10 (<code>DadosEngenharia.Server</code>)</h3>
+      <ul>
+        <li><code>Program.cs</code>: redirecionamento HTTPS condicional em <code>Development</code> (linhas 24–36) bem resolvido, eliminando o aviso <code>Failed to determine the https port for redirect</code> (confirmado por <code>teste_https.py</code>). Scalar e OpenAPI restritos a <code>Development</code>. Falta compressão HTTP e autenticação/autorização real antes de expor em rede pública (A-03).</li>
+        <li><code>MonitorSimulacao.cs</code>: máquina de estados limpa (4 estados: <code>emExecucao</code>, <code>pausadaPorFalha</code>, <code>parada</code>, <code>concluida</code>), gravação atômica de <code>simulacao.ativa</code> e <code>simulacao.restante</code> via <code>.tmp</code> + <code>File.Move(..., true)</code>, preservação de frações de segundo em ticks (.NET 100 ns) e proteção contra relógio adiantado (<code>if (restante &gt; Duracao) restante = Duracao</code>).</li>
+        <li><code>SimulacaoController.cs</code>: preserva contrato HTTP (<code>200</code>, <code>400</code> ao iniciar offline ou limpar ativo, <code>409</code> ao limpar com ETL ocupado). Limpa somente <code>dados_campo.parquet</code> e <code>*.txt</code> de <code>entrada</code>/<code>processados</code>, sem tocar travas nem heartbeats.</li>
+        <li><code>RegistrosParquetController.cs</code>: implementa ETag fraco (<code>W/"ticks-length"</code>) baseado no <code>SafeFileHandle</code> do arquivo efetivamente aberto, <code>Cache-Control: private, no-cache</code>, <code>304 Not Modified</code>, <code>404</code> e cancelamento <code>499</code> via <code>CancellationToken</code>. Contudo, desserializa o arquivo inteiro por requisição (M-02) e mantém <code>FileStream</code> aberto durante a leitura, colidindo com <code>os.replace()</code> no Windows (A-01).</li>
+      </ul>
+
+      <h3>Frontend Angular 22 (<code>DadosEngenharia.client</code>)</h3>
+      <ul>
+        <li>Uso consistente de Signals (<code>signal</code>, <code>computed</code>, <code>effect</code>, <code>viewChild</code>), lazy loading de <code>App</code> e <code>Sobre</code> com <code>useHash: true</code>, proteção contra sobreposição de requisições (<code>this.leitura</code>, <code>this.consultando</code>, controle por <code>this.versao</code>) e limpeza de timers/subscriptions em <code>ngOnDestroy()</code>.</li>
+        <li>Pontos levantados: orçamento de <code>app.css</code> ultrapassado em 446 bytes (M-07), inconsistência de locale en-US vs pt-BR entre cards/tabela e indicadores/tooltip (M-04), <code>HttpClientModule</code> depreciado (B-02), <code>Chart.register(...registerables)</code> aumentando o chunk <code>app</code> para 237,47 kB (B-03), falta de timeout em <code>limparDados()</code> (B-06) e <code>jest-editor-support: "*"</code> gerando 6 vulnerabilidades moderadas (M-06).</li>
+      </ul>
+
+      <h3>Serviços Python (<code>Scripts_ETL</code>)</h3>
+      <ul>
+        <li><code>coletor_dados.py</code>: validação rigorosa do <code>sensores.json</code> (mínimo 3 sensores, tipos finitos, rejeição de <code>bool</code> via <code>type(valor) not in (int, float)</code>, unicidade de <code>(equipamento, sensor)</code>, bloqueio de <code>;</code>, <code>"</code>, <code>\r</code>, <code>\n</code>). Geração via <code>base + amplitude * np.sin(ciclo * freq + np.deg2rad(fase)) + np.random.normal(0, ruido)</code> arredondada a 2 casas decimais. Publicação atômica <code>.tmp</code> → <code>os.replace</code> sob <code>.simulacao.lock</code>.</li>
+        <li><code>processar_dados_campo.py</code>: leitura com <code>infer_schema=False</code> (evita perda de zeros à esquerda como <code>"002"</code>), enriquecimento m:1 seguro com Polars e aritmética vetorizada com NumPy, janela deslizante de 24 h e deduplicação por <code>(DataHora, Equipamento, Sensor)</code>. Fragilidade crítica no tratamento de erros no loop principal: exceções de TXT inválido/vazio (M-01) ou <code>PermissionError</code> no Windows (A-01) derrubam o processo.</li>
+        <li><code>rodar_teste_local.py</code> / <code>controlar.ps1</code> / <code>iniciar.ps1</code>: isolamento de processos filhos com controle por arquivos em <code>.controle/</code> e proteção contra loop infinito de reinício quando <code>returncode != 0</code>.</li>
+      </ul>
+    </section>
+
+    <!-- 4. ETL POLARS/NUMPY E PARQUET LEGADO -->
+    <section id="s4">
+      <h2>4. Enriquecimento ETL (Polars + NumPy), Referência Zero/Nula e Parquet Legado</h2>
+      <p>Validado via <code>tests/teste_enriquecimento.py</code> (aprovado em 1,39 s) e por script isolado <code>audit_verify.py</code> executando o pipeline completo <b>TXT → Polars/NumPy → Parquet → API .NET Real</b>.</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Cenário testado</th>
+              <th>Entrada / Catálogo</th>
+              <th>Saída JSON na API .NET</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Parquet legado puro (7 colunas)</td>
+              <td>Sem <code>ValorReferencia</code> nem <code>DesvioReferencia</code> no arquivo</td>
+              <td>HTTP <code>200</code> · <code>valor: 1450.25</code>, <code>valorReferencia: null</code>, <code>desvioReferencia: null</code></td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+            </tr>
+            <tr>
+              <td>Legado + lote novo (<code>diagonal_relaxed</code>)</td>
+              <td>Histórico antigo combinado com novo TXT</td>
+              <td>Linhas antigas preservam <code>null</code>; não recebem retroativamente o catálogo atual</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+            </tr>
+            <tr>
+              <td>Referência nominal positiva</td>
+              <td>TT-01 · <code>base: 1465.0</code> · <code>Valor: 1467.50</code></td>
+              <td><code>valor: 1467.5</code>, <code>valorReferencia: 1465</code>, <code>desvioReferencia: 2.5</code></td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+            </tr>
+            <tr>
+              <td>Referência zero (<code>base = 0</code>)</td>
+              <td>Z-01 · <code>base: 0.0</code> · leituras <code>0</code>, <code>-0.75</code>, <code>+1.25</code></td>
+              <td><code>valorReferencia: 0</code> em todos; desvios <code>0</code>, <code>-0.75</code>, <code>1.25</code> (zero nunca vira <code>null</code>)</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+            </tr>
+            <tr>
+              <td>Unidade incompatível</td>
+              <td>TT-01 cadastrado em <code>°C</code>, leitura em <code>bar</code></td>
+              <td><code>valor: 1470</code> preservado; <code>valorReferencia: null</code>, <code>desvioReferencia: null</code></td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+            </tr>
+            <tr>
+              <td>Chave ambígua / ausente / base inválida</td>
+              <td>Duplicata no catálogo, sensor não cadastrado, <code>base: null</code> ou <code>"erro"</code>, catálogo ausente</td>
+              <td><code>validate="m:1"</code> impede multiplicação; leitura preservada com <code>null</code> em referência e desvio</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+            </tr>
+            <tr>
+              <td><code>Valor</code> não numérico no TXT</td>
+              <td><code>Valor: "invalido"</code> para sensor cadastrado (<code>base: 1465</code>)</td>
+              <td><code>valor: null</code>, <code>valorReferencia: 1465</code>, <code>desvioReferencia: null</code> (sem <code>NaN</code> no Parquet)</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+            </tr>
+            <tr>
+              <td>TXT com <code>DataHora</code> corrompida ou 0 bytes</td>
+              <td><code>"DATA_RUIM"</code> ou arquivo vazio em <code>entrada/</code></td>
+              <td>Lança <code>InvalidOperationError</code> / <code>NoDataError</code> sem captura e encerra o ETL</td>
+              <td><span class="badge st-fail">Falhou (M-01)</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. CHART.JS NO NAVEGADOR REAL -->
+    <section id="s5">
+      <h2>5. Validação do Chart.js e Página Sobre em Navegador Real</h2>
+      <p>O bundle de produção compilado em pasta temporária foi servido com proxy para uma instância isolada de <code>DadosEngenharia.Server.dll</code> (porta efêmera, Parquet de teste contendo séries mista, zero, legada e nominal) e inspecionado em navegador real (desktop e mobile <code>390×844</code>):</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Verificação no navegador real</th><th>Evidência observada</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Console e rede</td>
+              <td>0 erros de console; todas as rotas e assets (<code>/</code>, JS/CSS, <code>/api/registrosparquet</code>, <code>/api/simulacao/status</code>, <code>/weiderson-perfil.webp</code>) retornaram HTTP <code>200</code>.</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+            </tr>
+            <tr>
+              <td>Série mista (legado + enriquecida) · <code>Forno 01 / TT-01</code></td>
+              <td>Canvas <code>910×300</code>. Curva azul nos 10 pontos; linha laranja tracejada em <code>1.465</code> apenas nos 7 pontos enriquecidos (<code>spanGaps: false</code> confirmado). Hover recente: <code>Medição: 1.474,20 °C</code>, <code>Referência: 1.465,00 °C</code>, <code>Desvio: +9,20 °C</code>. Hover legado: <code>Referência: —</code>, <code>Desvio: —</code>.</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+            </tr>
+            <tr>
+              <td>Referência zero · <code>Bancada Zero / Z-01</code></td>
+              <td>Troca por clique no card sincronizou <code>&lt;select&gt;</code> e classe <code>.selecionado</code>. Indicadores e tooltip exibiram <code>Referência nominal: 0,00 Pa</code> e <code>Desvio: -0,40 Pa</code>.</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+            </tr>
+            <tr>
+              <td>Referência nula · <code>Forno Legado / LEG-01</code></td>
+              <td>Troca via <code>&lt;select&gt;</code> sincronizou card. Indicadores e tooltip exibiram <code>Medição: 805,00 °C</code>, <code>Referência: —</code>, <code>Desvio: —</code> (sem inventar linha zero).</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+            </tr>
+            <tr>
+              <td>Desvio zero exato · <code>Forno 02 / TT-02</code></td>
+              <td>Indicadores e tooltip exibiram <code>Medição: 1.425,00 °C</code>, <code>Referência: 1.425,00 °C</code>, <code>Desvio: 0,00 °C</code> (sem sinal <code>+</code> nem <code>-</code>, via <code>signDisplay: 'exceptZero'</code>).</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+            </tr>
+            <tr>
+              <td>Consistência de locale na tela</td>
+              <td>Cards e tabela renderizaram <code>1,474.20 °C</code> (en-US), enquanto indicadores e tooltip renderizaram <code>1.474,20 °C</code> (pt-BR).</td>
+              <td><span class="badge st-warn">Ressalva (M-04)</span></td>
+            </tr>
+            <tr>
+              <td>Rota <code>/#/sobre</code> e mobile <code>390×844</code></td>
+              <td>2 fluxogramas íntegros, foto <code>weiderson-perfil.webp</code> carregada (<code>84×84</code>, HTTP 200), links com <code>rel="noopener noreferrer"</code>, <code>/scalar/v1</code> oculto em produção, sem overflow horizontal. No painel mobile (<code>285px</code> canvas), o final da legenda <code>... (TT-01) (°C)</code> encosta na borda direita (B-05).</td>
+              <td><span class="badge st-ok">Aprovado c/ ressalva</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. CONCORRÊNCIA, TRAVAS, HEARTBEATS E ETAG -->
+    <section id="s6">
+      <h2>6. Concorrência, Travas, Heartbeats, ETag e Retomada Automática</h2>
+      <ul>
+        <li><b>Independência das travas e deadlocks:</b> A ordem de aquisição é consistente — o ETL nunca segura <code>.processamento.lock</code> e <code>.simulacao.lock</code> ao mesmo tempo (libera processamento antes de atualizar <code>processador.online</code> sob <code>.simulacao.lock</code>); <code>LimparDados()</code> adquire <code>.simulacao.lock</code> e tenta <code>.processamento.lock</code> de modo não-bloqueante (<code>TentarBloquearProcessamento()</code>), retornando HTTP <code>409</code> imediatamente quando o ETL está ocupado. Sem condição de deadlock circular.</li>
+        <li><b>Heartbeats e retomada sem navegador:</b> <code>teste_sincronizacao.py</code> passou integralmente (15,40 s). Na verificação da máquina de estados com o contrato de 9 campos (38,78 s), confirmou-se pausa após 20 s de travamento do ETL com coletor online (&lt; 1,6 s), HTTP <code>409</code> na limpeza, retomada automática sem navegador, congelamento de <code>290 s</code> em falha dupla, permanência em pausa com retorno parcial, cancelamento de retomada por parada manual ou limpeza aceita, e conclusão em <code>0</code> sem auto-reinício.</li>
+        <li><b>Bug de concorrência Windows (A-01):</b> Sob leitura concorrente da API durante substituição do Parquet, <b>22 de 40</b> chamadas a <code>os.replace()</code> falharam no Windows com <code>PermissionError: [WinError 5] Acesso negado</code>, pois <code>RegistrosParquetController</code> mantém o <code>FileStream</code> aberto durante a desserialização assíncrona.</li>
+        <li><b>ETag:</b> Validado em API real: <code>200 OK</code> gera <code>ETag: W/"ticks-length"</code> + <code>Cache-Control: private, no-cache</code>; <code>If-None-Match</code> igual retorna <code>304 Not Modified</code> em 1,6–4,0 ms com 0 bytes; após atualização do Parquet, ETag muda e retorna <code>200 OK</code>; após remoção do Parquet, retorna <code>404</code> e o Angular limpa <code>this.etag = null</code>.</li>
+      </ul>
+    </section>
+
+    <!-- 7. SEGURANÇA, DESEMPENHO E WINDOWS/LINUX -->
+    <section id="s7">
+      <h2>7. Segurança, Desempenho, Consumo de Recursos e Windows/Linux</h2>
+      <h3>Segurança e dependências</h3>
+      <ul>
+        <li><b>NuGet (.NET):</b> <code>dotnet list package --vulnerable --include-transitive</code> retornou <b>0 pacotes vulneráveis</b>.</li>
+        <li><b>npm (Angular):</b> <code>npm audit</code> reportou <b>6 vulnerabilidades moderadas</b> (0 altas, 0 críticas): <code>@jest/transform</code>, <code>babel-plugin-istanbul</code>, <code>glob</code>, <code>jest-snapshot</code>, <code>minimatch</code> e <code>test-exclude</code> — todas oriundas da dependência não utilizada <code>"jest-editor-support": "*"</code> em <code>package.json</code> (M-06).</li>
+        <li><b>Superfície HTTP:</b> Ausência de autenticação nas rotas <code>POST /api/simulacao/*</code> (A-03), <code>AllowedHosts: "*"</code> e ausência de política explícita de CORS. <code>Scalar</code> protegido por <code>IsDevelopment()</code>. Nenhum segredo ou credencial encontrado no repositório.</li>
+      </ul>
+
+      <h3>Desempenho e consumo de recursos (benchmark isolado no Windows)</h3>
+      <p>Medições reais com <code>processar_dados_campo.py</code> (Polars 2.2.0 / NumPy 2.5.5) e <code>DadosEngenharia.Server.dll</code> (Release, .NET 10) em três escalas de histórico Parquet:</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Volume no Parquet</th>
+              <th class="num-col">Parquet (KB)</th>
+              <th class="num-col">Ciclo ETL (ms)</th>
+              <th class="num-col">API 200 (ms)</th>
+              <th class="num-col">Payload JSON (MB)</th>
+              <th class="num-col">API 304 (ms)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>450 linhas (~1 simulação de 300 s)</td>
+              <td class="num-col">12,1</td>
+              <td class="num-col">12,7</td>
+              <td class="num-col">47,8</td>
+              <td class="num-col">0,10</td>
+              <td class="num-col">1,7</td>
+            </tr>
+            <tr>
+              <td>50.001 linhas (~9,2 h contínuas)</td>
+              <td class="num-col">899,5</td>
+              <td class="num-col">30,2</td>
+              <td class="num-col">243,4</td>
+              <td class="num-col">11,56</td>
+              <td class="num-col">1,6</td>
+            </tr>
+            <tr>
+              <td>129.600 linhas (24 h contínuas)</td>
+              <td class="num-col">2.137,6</td>
+              <td class="num-col">48,0</td>
+              <td class="num-col">678,2</td>
+              <td class="num-col">30,00</td>
+              <td class="num-col">21,9</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Após a carga de 129.600 registros, o processo <code>dotnet</code> atingiu <b>141,0 MB de Working Set</b> para um único cliente. O gargalo não está no ETL Polars/NumPy (48 ms), mas na serialização/transferência de até <b>30 MB de JSON sem compressão</b> pela API a cada mudança do Parquet (M-02), fator crítico para uma instância EC2 enxuta (~2 GiB RAM) compartilhada com outras aplicações.</p>
+
+      <h3>Compatibilidade Windows / Linux</h3>
+      <ul>
+        <li><b>Diferença crítica de substituição de arquivo (A-01):</b> <code>os.replace()</code> sobre arquivo aberto funciona em POSIX/Linux, mas falha com <code>WinError 5</code> no Windows.</li>
+        <li><b>Semântica de trava de arquivo (B-06):</b> <code>msvcrt.locking(..., LK_LOCK, 1)</code> expira em ~10 s lançando <code>OSError</code> no Windows, enquanto <code>fcntl.lockf(..., LOCK_EX, 1)</code> no Linux aguarda indefinidamente.</li>
+        <li><b>Fuso horário de retenção:</b> <code>coletor_dados.py</code> e <code>processar_dados_campo.py</code> usam <code>datetime.now()</code> sem timezone; em containers Linux distintos, é obrigatório manter <code>TZ</code> idêntico (ou migrar para UTC).</li>
+        <li><b>Finais de linha:</b> 18 arquivos com aviso LF→CRLF no Git Windows; falta <code>.gitattributes</code> (I-02).</li>
+      </ul>
+    </section>
+
+    <!-- 8. MANUAIS E PÁGINA SOBRE -->
+    <section id="s8">
+      <h2>8. Consistência dos Manuais e da Página Sobre</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Documento / Componente</th><th>Situação</th><th>Observações verificadas</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>DadosEngenharia.client/src/app/sobre.html</code> &amp; <code>sobre.ts</code></td>
+              <td><span class="badge st-ok">Consistente</span></td>
+              <td>Reflete fielmente Polars + NumPy, <code>ValorReferencia</code>/<code>DesvioReferencia</code>, 24 h, 30 leituras, 2 heartbeats, 10 s, 300 s, <code>simulacao.restante</code> em ticks, travas, HTTP 409, AWS como planejada e ocultação do Scalar em produção.</td>
+            </tr>
+            <tr>
+              <td><code>Docs/Manual/05-Simulacao-Sensores.html</code></td>
+              <td><span class="badge st-fail">Inconsistente</span></td>
+              <td>(1) Seção <code>#referencia-grafico</code> (linhas 302–371) foi inserida <b>fora</b> de <code>&lt;div class="chapter"&gt;</code> e após <code>&lt;footer&gt;</code>; (2) linha 150 ainda diz *"A API preserva os sete campos originais. O gráfico continua usando Valor"*; (3) exemplo JSON nas linhas 41–53 usa objeto <code>{"sensores":[...]}</code> em vez de array raiz.</td>
+            </tr>
+            <tr>
+              <td><code>Docs/Manual/01-Arquitetura.html</code> &amp; <code>Fluxos-ETL-Heartbeat.html</code></td>
+              <td><span class="badge st-warn">Parcial</span></td>
+              <td>Textos de retomada e enriquecimento atualizados, mas diagramas SVG (<code>#fluxo6</code>) ainda referenciam métodos removidos <code>VerificarColetorOnline()</code> e <code>VerificarProcessadorOnline()</code> em vez de <code>MonitorSimulacao</code>.</td>
+            </tr>
+            <tr>
+              <td><code>Docs/Manual/06-Decisoes-Arquiteturais.html</code></td>
+              <td><span class="badge st-warn">Parcial</span></td>
+              <td>Linha 18 ainda declara retomada automática e preservação de tempo como planejadas (*"Hoje, a falha interrompe a simulação..."*), embora já implementadas em <code>MonitorSimulacao.cs</code>.</td>
+            </tr>
+            <tr>
+              <td><code>Docs/Manual/index.html</code></td>
+              <td><span class="badge st-warn">Parcial</span></td>
+              <td>Bloco oculto de busca do Guia 01 contém textos obsoletos (*"Remover simulacao.ativa"*, *"inicie outra simulação manualmente"*); cabeçalhos dos guias exibem *"Guia 01 / 06"* apesar de existirem 7 guias + 1 relatório.</td>
+            </tr>
+            <tr>
+              <td><code>Docs/Etapas-Desenvolvimento.html</code></td>
+              <td><span class="badge st-warn">Parcial</span></td>
+              <td>Etapa 06 cita 12 testes Angular (atual: 13); Etapa 09 lista página Sobre como pendência mesmo após sua criação.</td>
+            </tr>
+            <tr>
+              <td><code>Docs/Manual/02</code>, <code>03</code>, <code>04</code>, <code>07</code></td>
+              <td><span class="badge st-ok">Consistente</span></td>
+              <td>Deixam explícito o que está planejado (Docker/Compose, GHCR, EC2 compartilhada, Lambda/S3/DynamoDB) sem afirmar integração ativa inexistente.</td>
+            </tr>
+            <tr>
+              <td><code>Docs/fluxo-etl-dados-campo-v5.html</code></td>
+              <td><span class="badge st-info">Histórico</span></td>
+              <td>Contém código de geração anterior (<code>simular_medidores_txt.py</code>, <code>time.sleep(5)</code>, sem travas/heartbeats/enriquecimento). Recomenda-se aviso de documento histórico no topo.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 9. CATÁLOGO DE ACHADOS -->
+    <section id="s9">
+      <h2>9. Catálogo Completo de Achados Classificados</h2>
+
+      <!-- ALTO -->
+      <article class="finding f-alto">
+        <div class="finding-head"><span class="badge sev-alto">Alto</span><span class="badge st-ok">Corrigido · Etapa 1</span><h3>A-01 · Falha de substituição atômica (<code>os.replace</code>) sob leitura concorrente no Windows encerra o ETL</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>Scripts_ETL/processar_dados_campo.py:141-142, 159-169</code> · <code>DadosEngenharia.Server/Controllers/RegistrosParquetController.cs:33-40</code></dd>
+          <dt>Evidência</dt><dd>Reproduzido em ambiente isolado (<code>test_replace_race.py</code>): com 4 leitores concorrentes em <code>GET /api/RegistrosParquet</code> (25.002 registros), <b>22 de 40</b> chamadas <code>os.replace()</code> falharam com <code>PermissionError: [WinError 5] Acesso negado</code>.</dd>
+          <dt>Impacto</dt><dd>Sem <code>try/except</code> no loop do ETL, a exceção encerra <code>processar_dados_campo.py</code> com erro e <code>rodar_teste_local.py:41-43</code> cria <code>etl.parar</code>, interrompendo o processamento até reinício manual no Windows.</dd>
+          <dt>Recomendação</dt><dd>Adicionar retry curto com backoff exponencial em <code>os.replace</code> para <code>PermissionError</code> no Windows (ou coordenar troca sem manter <code>.simulacao.lock</code> por toda a desserialização) e capturar falhas recuperáveis no loop sem mover TXT nem renovar heartbeat com erro.</dd>
+          <dt>Verificação</dt><dd>Executar teste de carga concorrente <code>GET /api/RegistrosParquet</code> × ciclos ETL no Windows com 0 falhas de <code>os.replace</code> e 0 encerramentos do ETL.</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-alto">
+        <div class="finding-head"><span class="badge sev-alto">Alto</span><span class="badge st-ok">Corrigido · Etapa 1</span><h3>A-02 · Teste oficial <code>tests/teste_travamento.py</code> falha por contrato desatualizado (7 vs 9 campos)</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>tests/teste_travamento.py:143-144</code> · <code>DadosEngenharia.Server/Models/RegistrosParquet.cs:14-15</code></dd>
+          <dt>Evidência</dt><dd><code>python tests\teste_travamento.py</code> falhou com <code>AssertionError</code> (exit 1, 24,54 s) na linha 144 ao exigir <code>set(r) == {"id","dataHora","equipamento","sensor","grandeza","unidade","valor"}</code>, enquanto a API agora inclui <code>valorReferencia</code> e <code>desvioReferencia</code>.</dd>
+          <dt>Impacto</dt><dd>Quebra a suíte de regressão de resiliência e impede a execução automática das linhas 147–189 (falha dupla, retorno parcial, cancelamento por parada/limpeza e conclusão sem retomada).</dd>
+          <dt>Recomendação</dt><dd>Atualizar <code>campos</code> na linha 143 para os 9 campos esperados e validar também igualdade de <code>valorReferencia</code> e <code>desvioReferencia</code> entre Parquet e JSON.</dd>
+          <dt>Verificação</dt><dd>Executar <code>python tests/teste_travamento.py</code> até imprimir <code>PASS conclusao sem retomada e novo inicio explicito</code> com exit 0.</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-alto">
+        <div class="finding-head"><span class="badge sev-alto">Alto</span><span class="badge st-ok">Corrigido · Etapa 5</span><h3>A-03 · Rotas de controle e limpeza sem autenticação/autorização e configuração de proxy pendente para produção</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>DadosEngenharia.Server/Controllers/SimulacaoController.cs:6-65</code> · <code>Program.cs:13-16, 41</code> · <code>appsettings.json:8</code></dd>
+          <dt>Evidência</dt><dd><code>POST /api/simulacao/iniciar</code>, <code>/parar</code> e <code>/limpar</code> não possuem <code>[Authorize]</code>; <code>UseAuthorization()</code> roda sem esquema de autenticação; <code>AllowedHosts</code> é <code>"*"</code>; <code>ForwardedHeadersOptions</code> só confia em loopback por padrão.</dd>
+          <dt>Impacto</dt><dd>Aceitável apenas em loopback local; em exposição pública (EC2), permite que qualquer visitante apague todos os dados Parquet/TXT ou controle a simulação, além de ignorar <code>X-Forwarded-Proto</code> de um container Caddy em rede bridge se <code>KnownProxies</code>/<code>KnownNetworks</code> não for configurado.</dd>
+          <dt>Recomendação</dt><dd>Manter a porta da API privada (sem exposição pública), implementar autenticação no Caddy ou ASP.NET Core antes de publicar na EC2, restringir <code>AllowedHosts</code> e configurar a rede confiável do Caddy.</dd>
+          <dt>Verificação</dt><dd>Testar requisição não autenticada em <code>POST /api/simulacao/limpar</code> retornando HTTP <code>401/403</code> no ambiente de publicação.</dd>
+        </dl>
+      </article>
+
+      <!-- MÉDIO -->
+      <article class="finding f-medio">
+        <div class="finding-head"><span class="badge sev-medio">Médio</span><span class="badge st-ok">Corrigido · Etapa 1</span><h3>M-01 · TXT corrompido ou vazio (0 bytes) derruba o ETL sem recuperação</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>Scripts_ETL/processar_dados_campo.py:92-115, 159-169</code></dd>
+          <dt>Evidência</dt><dd>Reproduzido em <code>audit_verify.py</code>: <code>DataHora</code> inválida lança <code>InvalidOperationError</code>; arquivo vazio lança <code>NoDataError</code>. Ambos encerram o processo e ativam <code>etl.parar</code> no gerenciador.</dd>
+          <dt>Impacto</dt><dd>Um único arquivo malformado em <code>entrada/</code> paralisa todo o pipeline de dados.</dd>
+          <dt>Recomendação</dt><dd>Tratar parse por arquivo, mover entradas comprovadamente corrompidas para pasta de quarentena com log detalhado (sem apagar para esconder erro) e continuar processando arquivos válidos.</dd>
+          <dt>Verificação</dt><dd>Inserir TXT inválido junto a um TXT válido e validar que o válido entra no Parquet e o inválido vai para quarentena com ETL permanecendo online.</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-medio">
+        <div class="finding-head"><span class="badge sev-medio">Médio</span><span class="badge st-ok">Corrigido · Etapa 4</span><h3>M-02 · Leitura integral do Parquet sem compressão nem paginação gera até 30 MB JSON / 141 MB RAM em 24 h</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>DadosEngenharia.Server/Controllers/RegistrosParquetController.cs:51-52</code> · <code>Program.cs</code></dd>
+          <dt>Evidência</dt><dd>Benchmark isolado: 129.600 linhas (2,14 MB em Parquet) geram <b>30,00 MB de JSON</b> em <b>678,2 ms</b> e elevam o processo .NET para <b>141,0 MB RAM</b> por requisição. Em simulação ativa o Parquet muda a cada 2 s, invalidando o ETag.</dd>
+          <dt>Impacto</dt><dd>Risco de pressão de memória (OOM/swap) em instância EC2 enxuta (~2 GiB RAM) e alto consumo de banda/CPU no navegador.</dd>
+          <dt>Recomendação</dt><dd>Ativar compressão HTTP (Brotli/Gzip) e expor filtros/resumo na API (última leitura por sensor, últimas 30 da série selecionada e últimos 15 registros) em vez de enviar 24 h brutas a cada 2 s.</dd>
+          <dt>Verificação</dt><dd>Reexecutar benchmark de 129.600 linhas medindo payload (&lt; 200 KB para o painel) e RAM estável sob múltiplas abas.</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-medio">
+        <div class="finding-head"><span class="badge sev-medio">Médio</span><span class="badge st-ok">Corrigido · Etapa 2</span><h3>M-03 · Ausência de testes unitários Angular para referência, desvio, indicadores e Chart.js</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>DadosEngenharia.client/src/app/app.spec.ts:7-196</code></dd>
+          <dt>Evidência</dt><dd>Os 12 testes atuais não cobrem <code>formatarMedicao()</code>, <code>valorReferencia</code> (nominal/zero/nulo), <code>desvioReferencia</code>, <code>.grafico-indicadores</code>, <code>datasets[1]</code> ou callbacks de tooltip; o mock de Chart.js descarta <code>options</code> e não valida <code>update()</code>.</dd>
+          <dt>Impacto</dt><dd>Regressões visuais ou de formatação (ex.: tratar referência <code>0</code> como falsy) passam despercebidas no <code>ng test</code>.</dd>
+          <dt>Recomendação</dt><dd>Adicionar suíte em <code>app.spec.ts</code> cobrindo formatação, datasets 0 e 1 na criação e troca de sensor, referência 0 e nula, e execução direta dos callbacks <code>tooltip.callbacks.label</code> e <code>afterBody</code>.</dd>
+          <dt>Verificação</dt><dd>Executar <code>npx ng test --watch=false</code> com os novos testes passando e validando falha quando a lógica de zero/nulo for quebrada.</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-medio">
+        <div class="finding-head"><span class="badge sev-medio">Médio</span><span class="badge st-ok">Corrigido · Etapa 2</span><h3>M-04 · Inconsistência de locale (en-US × pt-BR) e tipagem de <code>valor</code> anulável no painel Angular</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>DadosEngenharia.client/src/app/app.html:76, 149</code> · <code>app.ts:16, 116-128</code> · <code>app-module.ts</code></dd>
+          <dt>Evidência</dt><dd>No navegador real, cards e tabela exibem <code>1,474.20 °C</code> (en-US via <code>DecimalPipe</code> padrão), enquanto indicadores do gráfico e tooltip exibem <code>1.474,20 °C</code> (pt-BR). Além disso, <code>RegistroParquet.valor</code> é <code>number</code>, divergindo de <code>double?</code> em C#.</dd>
+          <dt>Impacto</dt><dd>Confusão visual com separadores decimal/milhar opostos na mesma página e possível célula em branco se o Parquet contiver <code>Valor = null</code>.</dd>
+          <dt>Recomendação</dt><dd>Registrar <code>LOCALE_ID: 'pt-BR'</code> (<code>@angular/common/locales/pt</code>) ou usar <code>formatarMedicao()</code> em cards/tabela; ajustar interface para <code>valor: number | null</code>.</dd>
+          <dt>Verificação</dt><dd>Conferir no navegador e em teste unitário que todos os números exibem formato <code>pt-BR</code> e <code>valor: null</code> renderiza <code>—</code>.</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-medio">
+        <div class="finding-head"><span class="badge sev-medio">Médio</span><span class="badge st-ok">Corrigido · Etapa 3</span><h3>M-05 · Inconsistências estruturais e de conteúdo nos manuais HTML</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>Docs/Manual/05-Simulacao-Sensores.html:41-53, 150, 302-371</code> · <code>01-Arquitetura.html:18-21</code> · <code>Fluxos-ETL-Heartbeat.html:2-5</code> · <code>06-Decisoes-Arquiteturais.html:18</code> · <code>index.html:1-26</code> · <code>Etapas-Desenvolvimento.html:10</code></dd>
+          <dt>Evidência</dt><dd><code>&lt;section id="referencia-grafico"&gt;</code> fora de <code>.chapter</code> e depois do <code>&lt;footer&gt;</code>; afirmação obsoleta de *"sete campos originais"*; exemplo JSON incompatível com o array raiz real; diagramas citando métodos C# inexistentes (<code>VerificarColetorOnline</code>); seção 06 negando retomada já implementada; busca de <code>index.html</code> desatualizada.</dd>
+          <dt>Impacto</dt><dd>Layout quebrado no final do Guia 05 e contradição direta entre documentação técnica e código executável.</dd>
+          <dt>Recomendação</dt><dd>Mover <code>#referencia-grafico</code> para dentro de <code>.chapter</code> antes do <code>footer</code> e sincronizar os trechos obsoletos nos Guias 01, 05, 06, <code>Fluxos-ETL-Heartbeat.html</code>, <code>index.html</code> e <code>Etapas-Desenvolvimento.html</code>.</dd>
+          <dt>Verificação</dt><dd>Abrir cada HTML no navegador e validar links âncora, layout e fidelidade aos símbolos reais do código.</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-medio">
+        <div class="finding-head"><span class="badge sev-medio">Médio</span><span class="badge st-ok">Corrigido · Etapa 3</span><h3>M-06 · Dependência não utilizada com wildcard (<code>jest-editor-support: "*"</code>) gera 6 vulnerabilidades moderadas no npm</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>DadosEngenharia.client/package.json:25-26</code></dd>
+          <dt>Evidência</dt><dd><code>npm audit</code> reportou 6 vulnerabilidades moderadas (<code>@jest/transform</code>, <code>babel-plugin-istanbul</code>, <code>glob</code>, <code>jest-snapshot</code>, <code>minimatch</code>, <code>test-exclude</code>), todas trazidas por <code>"jest-editor-support": "*"</code> em <code>dependencies</code> (projeto usa Vitest). <code>"run-script-os": "*"</code> também está em <code>dependencies</code> sem versão fixa.</dd>
+          <dt>Impacto</dt><dd>Superfície de ataque desnecessária em dependências e risco de quebra em instalações limpas por uso de <code>"*"</code>.</dd>
+          <dt>Recomendação</dt><dd>Remover <code>jest-editor-support</code> e mover <code>run-script-os</code> com versão semver explícita para <code>devDependencies</code>, regenerando <code>package-lock.json</code>.</dd>
+          <dt>Verificação</dt><dd>Executar <code>npm audit</code> esperando 0 vulnerabilidades e <code>npx ng test --watch=false</code> + <code>npx ng build</code> passando.</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-medio">
+        <div class="finding-head"><span class="badge sev-medio">Médio</span><span class="badge st-ok">Corrigido · Etapa 3</span><h3>M-07 · Orçamento de CSS excedido (<code>app.css</code> 4,45 kB &gt; 4,00 kB) e acoplamento de responsabilidades</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>DadosEngenharia.client/src/app/app.css</code> · <code>app.ts</code> (363 linhas) · <code>MonitorSimulacao.cs</code> · <code>TravaDados.cs</code></dd>
+          <dt>Evidência</dt><dd><code>ng build</code> emitiu warning: <code>src/app/app.css exceeded maximum budget. Budget 4.00 kB was not met by 446 bytes with a total of 4.45 kB.</code> Além disso, <code>app.ts</code> concentra HTTP, polling, estado e Chart.js; <code>TravaDados</code> usa <code>SemaphoreSlim</code> global estático (não por pasta) e <code>Local.Wait</code>/<code>Thread.Sleep</code> síncronos; <code>Dados:PastaBase</code> é resolvido em 3 lugares.</dd>
+          <dt>Impacto</dt><dd>Dificulta manutenção, impede testes unitários puros de domínio em C# e amplia o risco de regressões no painel.</dd>
+          <dt>Recomendação</dt><dd>Separar componente do gráfico (reduzindo naturalmente <code>app.css</code> abaixo de 4 kB) e serviço de telemetria no Angular; no .NET, usar <code>IOptions</code> para <code>PastaBase</code>, isolar a máquina de estados com <code>TimeProvider</code> e mover <code>TravaDados</code> para infraestrutura.</dd>
+          <dt>Verificação</dt><dd><code>npx ng build</code> com 0 warnings mantendo o budget de 4 kB intacto.</dd>
+        </dl>
+      </article>
+
+      <!-- BAIXO -->
+      <article class="finding f-baixo">
+        <div class="finding-head"><span class="badge sev-baixo">Baixo</span><span class="badge st-ok">Corrigido · Etapa 3</span><h3>B-01 · Arquivo residual de runtime <code>simulacao.saldo</code> não rastreado no Git</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>DadosEngenharia.Server/Dados/simulacao.saldo</code> · <code>.gitignore:29-30</code></dd>
+          <dt>Evidência</dt><dd><code>git status</code> lista <code>?? DadosEngenharia.Server/Dados/simulacao.saldo</code> (1 byte, conteúdo <code>0</code>, datado de 22/12/2026) porque <code>.gitignore</code> ignora apenas <code>simulacao.restante</code>.</dd>
+          <dt>Recomendação</dt><dd>Excluir o arquivo residual quando os serviços estiverem parados ou cobrir <code>DadosEngenharia.Server/Dados/simulacao.*</code> no <code>.gitignore</code>.</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-baixo">
+        <div class="finding-head"><span class="badge sev-baixo">Baixo</span><span class="badge st-ok">Corrigido · Etapa 4.1</span><h3>B-02 · Uso de <code>HttpClientModule</code> depreciado no Angular 22</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>DadosEngenharia.client/src/app/app-module.ts:1, 13</code></dd>
+          <dt>Evidência</dt><dd><code>HttpClientModule</code> é depreciado em favor de <code>provideHttpClient()</code> (já usado em <code>app.spec.ts</code>).</dd>
+          <dt>Recomendação</dt><dd>Substituir por <code>provideHttpClient()</code> em <code>providers</code> de <code>AppModule</code> (ou migrar <code>Shell</code> para bootstrap standalone).</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-baixo">
+        <div class="finding-head"><span class="badge sev-baixo">Baixo</span><span class="badge st-ok">Corrigido · Etapa 4.1</span><h3>B-03 · Registro total de <code>Chart.register(...registerables)</code> infla o chunk lazy <code>app</code></h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>DadosEngenharia.client/src/app/app.ts:5-7</code></dd>
+          <dt>Evidência</dt><dd>O chunk <code>app</code> tem <code>237,47 kB</code> raw (<code>70,06 kB</code> transferido) por incluir todos os gráficos do Chart.js, embora apenas o gráfico de linha seja utilizado.</dd>
+          <dt>Recomendação</dt><dd>Registrar apenas <code>LineController</code>, <code>LineElement</code>, <code>PointElement</code>, <code>LinearScale</code>, <code>CategoryScale</code>, <code>Filler</code>, <code>Tooltip</code> e <code>Legend</code>.</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-baixo">
+        <div class="finding-head"><span class="badge sev-baixo">Baixo</span><span class="badge st-ok">Corrigido · Etapa 4.1</span><h3>B-04 · Higiene de código menor em C# e TypeScript</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>RegistrosParquetController.cs:10</code> · <code>Models/RegistrosParquet.cs:1, 14-15</code> · <code>app.ts:40</code></dd>
+          <dt>Evidência</dt><dd><code>RegistrosParquetController</code> herda <code>Controller</code> em vez de <code>ControllerBase</code>; <code>using Microsoft.AspNetCore.Mvc;</code> sem uso e indentação com tab (<code>\t</code>) nas linhas 14–15 de <code>RegistrosParquet.cs</code>; <code>timerRelogio: any</code> em <code>app.ts:40</code>.</dd>
+          <dt>Recomendação</dt><dd>Padronizar para <code>ControllerBase</code>, remover o <code>using</code> ocioso, usar 4 espaços e tipar <code>timerRelogio?: ReturnType&lt;typeof setInterval&gt;</code>.</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-baixo">
+        <div class="finding-head"><span class="badge sev-baixo">Baixo</span><span class="badge st-ok">Corrigido · Etapa 4.1</span><h3>B-05 · Legenda do Chart.js encosta na borda em telas 390 px e unidade usa <code>pontos[0]</code></h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>DadosEngenharia.client/src/app/app.ts:149-150, 187</code></dd>
+          <dt>Evidência</dt><dd>Em viewport mobile <code>390×844</code> (canvas <code>285 px</code>), o rótulo <code>Forno 01 - Termopar Superior (TT-01) (°C)</code> encosta/corta o <code>)</code> final. A unidade do rótulo é obtida de <code>pontos[0]</code> e não do ponto mais recente.</dd>
+          <dt>Recomendação</dt><dd>Usar rótulo conciso como <code>Medição (${unidade})</code> e obter a unidade a partir de <code>pontos[pontos.length - 1]</code>.</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-baixo">
+        <div class="finding-head"><span class="badge sev-baixo">Baixo</span><span class="badge st-ok">Corrigido e Validado (Windows + Linux) · Etapas 4.1 e 6</span><h3>B-06 · Falta de timeout em <code>limparDados()</code> e divergência de espera de lock / timezone entre Windows e Linux</h3></div>
+        <dl>
+          <dt>Local</dt><dd><code>DadosEngenharia.client/src/app/app.ts:343</code> · <code>Scripts_ETL/heartbeat.py:19-26</code> · <code>processar_dados_campo.py:125</code></dd>
+          <dt>Evidência</dt><dd><code>limparDados()</code> não configura <code>timeout</code> na requisição HTTP; <code>msvcrt.locking</code> expira em ~10 s no Windows enquanto <code>fcntl.lockf</code> bloqueia sem limite no Linux; retenção de 24 h usa <code>datetime.now()</code> local sem timezone.</dd>
+          <dt>Recomendação</dt><dd>Definir <code>timeout: 5000</code> em <code>limparDados()</code>, fixar <code>TZ</code> idêntico nos containers (ou usar UTC) e documentar/padronizar comportamento de espera nas travas.</dd>
+        </dl>
+      </article>
+
+      <!-- INFORMATIVO -->
+      <article class="finding f-info">
+        <div class="finding-head"><span class="badge sev-info">Informativo</span><span class="badge st-warn">Parcial · Docker na Etapa 6 (CI/CD pendente)</span><h3>I-01 · Artefatos Docker e CI/CD ainda não presentes na branch</h3></div>
+        <dl>
+          <dt>Evidência</dt><dd>Não existem <code>Dockerfile</code>, <code>compose.yaml</code>, <code>Caddyfile</code> ou <code>.github/workflows</code> na árvore atual (coerente com os pré-requisitos pendentes descritos em <code>04-Deploy.html</code>).</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-info">
+        <div class="finding-head"><span class="badge sev-info">Informativo</span><span class="badge st-ok">Corrigido · Etapa 4.1</span><h3>I-02 · Avisos de conversão LF/CRLF no Git no Windows</h3></div>
+        <dl>
+          <dt>Evidência</dt><dd>18 arquivos geraram aviso <code>LF will be replaced by CRLF</code> em <code>git diff --check</code> (0 erros de whitespace). Recomenda-se adicionar <code>.gitattributes</code>.</dd>
+        </dl>
+      </article>
+
+      <article class="finding f-info">
+        <div class="finding-head"><span class="badge sev-info">Informativo</span><span class="badge st-ok">Corrigido · Etapa 7</span><h3>I-03 · Ausência de projeto de testes unitários .NET (xUnit/NUnit)</h3></div>
+        <dl>
+          <dt>Evidência</dt><dd><code>DadosEngenharia.slnx</code> contém apenas <code>DadosEngenharia.Server</code> e <code>DadosEngenharia.client</code>; toda a cobertura de backend hoje depende de testes de integração Python.</dd>
+        </dl>
+      </article>
+    </section>
+
+    <!-- 10. MATRIZ DE TESTES -->
+    <section id="s10">
+      <h2>10. Matriz de Testes Executados e Não Executados</h2>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Cenário / Suíte</th>
+              <th>Ambiente</th>
+              <th>Comando / Evidência</th>
+              <th>Resultado</th>
+              <th class="num-col">Duração</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Sintaxe Python (8 scripts)</td>
+              <td>Windows · Python 3.13.17</td>
+              <td><code>python -m py_compile Scripts_ETL\*.py tests\*.py</code></td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">&lt; 1 s</td>
+            </tr>
+            <tr>
+              <td>Build .NET API (Debug e Release)</td>
+              <td>Windows · .NET SDK 11.0.101</td>
+              <td><code>dotnet build DadosEngenharia.Server -p:ApiOnly=true -c Debug/Release</code> (0 erros, 0 avisos)</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">6,1 s / 9,3 s</td>
+            </tr>
+            <tr>
+              <td>Build Angular produção (pasta isolada)</td>
+              <td>Windows · Angular 22.3.1</td>
+              <td><code>npx ng build --output-path &lt;scratch&gt;\ng_dist</code> (warning: <code>app.css</code> 4,45 kB &gt; 4 kB)</td>
+              <td><span class="badge st-warn">Aprovado c/ aviso</span></td>
+              <td class="num-col">7,6 s</td>
+            </tr>
+            <tr>
+              <td>Testes unitários Angular (Vitest)</td>
+              <td>Windows · Vitest 5.1.2</td>
+              <td><code>npx ng test --watch=false</code> (<code>app.spec.ts</code> 12 + <code>sobre.spec.ts</code> 1 = 13/13)</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">21,8 s</td>
+            </tr>
+            <tr>
+              <td>Enriquecimento ETL Polars/NumPy</td>
+              <td>Windows · Pasta temp isolada</td>
+              <td><code>python tests\teste_enriquecimento.py</code> (chave composta, zero, nulos, legado, retenção)</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">1,4 s</td>
+            </tr>
+            <tr>
+              <td>HTTP local, 307 HTTPS e proxy</td>
+              <td>Windows · Portas efêmeras</td>
+              <td><code>python tests\teste_https.py</code> (HTTP, Scalar, 307 Kestrel/porta, Production)</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">4,3 s</td>
+            </tr>
+            <tr>
+              <td>Sincronização, travas e heartbeats</td>
+              <td>Windows · Pasta temp isolada</td>
+              <td><code>python tests\teste_sincronizacao.py</code> (início idempotente, 400, limpeza, retenção, controlar.ps1)</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">15,4 s</td>
+            </tr>
+            <tr>
+              <td>ETL travado 20 s e retomada (oficial)</td>
+              <td>Windows · Pasta temp isolada</td>
+              <td><code>python tests\teste_travamento.py</code> — falhou na linha 144 (<code>AssertionError</code>: 7 vs 9 campos)</td>
+              <td><span class="badge st-fail">Falhou (A-02)</span></td>
+              <td class="num-col">24,5 s</td>
+            </tr>
+            <tr>
+              <td>ETL travado 20 s e retomada (cópia isolada 9 campos)</td>
+              <td>Windows · Scratch isolado</td>
+              <td>Cópia em scratch com 9 campos: 409, retomada sem navegador, falha dupla (290 s), cancelamento, conclusão</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">38,8 s</td>
+            </tr>
+            <tr>
+              <td>Parquet legado/misto, ETag, TXT inválido e benchmark</td>
+              <td>Windows · Scratch isolado</td>
+              <td><code>audit_verify.py</code> (200 legado, 304 ETag, zero/nulo, crash TXT inválido/vazio, 450→129.600 linhas)</td>
+              <td><span class="badge st-warn">Misto (M-01/M-02)</span></td>
+              <td class="num-col">~6 s</td>
+            </tr>
+            <tr>
+              <td>Concorrência <code>FileStream</code> × <code>os.replace</code> (Windows)</td>
+              <td>Windows · Scratch isolado</td>
+              <td><code>test_replace_race.py</code> — 22/40 substituições falharam com <code>PermissionError: WinError 5</code></td>
+              <td><span class="badge st-fail">Falhou (A-01)</span></td>
+              <td class="num-col">~5 s</td>
+            </tr>
+            <tr>
+              <td>Auditoria visual real (Chart.js + Sobre + mobile)</td>
+              <td>Navegador real · <code>127.0.0.1:63999</code></td>
+              <td>Tooltips, linha tracejada, <code>spanGaps: false</code>, zero/nulo, troca de sensores, <code>/#/sobre</code>, <code>390×844</code></td>
+              <td><span class="badge st-ok">Aprovado c/ ressalva</span></td>
+              <td class="num-col">—</td>
+            </tr>
+            <tr>
+              <td>Auditoria de vulnerabilidades (NuGet + npm)</td>
+              <td>Windows</td>
+              <td><code>dotnet list package --vulnerable</code> (0) · <code>npm audit</code> (6 moderadas)</td>
+              <td><span class="badge st-warn">6 moderadas (M-06)</span></td>
+              <td class="num-col">—</td>
+            </tr>
+            <tr>
+              <td>Regressão em Docker Linux (volume nativo)</td>
+              <td>Docker Linux</td>
+              <td>Não há <code>Dockerfile</code>/<code>compose.yaml</code> na branch; nenhuma imagem/container criado durante auditoria</td>
+              <td><span class="badge st-na">Não executado</span></td>
+              <td class="num-col">—</td>
+            </tr>
+            <tr>
+              <td>Sessão real contínua de 300 s corridos</td>
+              <td>Windows</td>
+              <td>Conclusão validada por ajuste de relógio em <code>teste_travamento.py</code>; duração real de 5 min não aguardada</td>
+              <td><span class="badge st-na">Não executado</span></td>
+              <td class="num-col">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 11. RECOMENDAÇÕES E LIMITAÇÕES -->
+    <section id="s11">
+      <h2>11. Plano de Ação Recomendado e Limitações</h2>
+      <h3>Prioridade imediata (antes de fechar a branch <code>atualizacoes-v2</code>)</h3>
+      <ol>
+        <li><b>Corrigir A-01 e M-01 no ETL:</b> adicionar retry com backoff em <code>os.replace()</code> para <code>PermissionError</code> no Windows e isolamento de exceções/quarentena para TXT malformado ou vazio no loop de <code>processar_dados_campo.py</code>.</li>
+        <li><b>Corrigir A-02:</b> atualizar <code>tests/teste_travamento.py:143</code> para o contrato de 9 campos (incluindo verificação de <code>valorReferencia</code> e <code>desvioReferencia</code>).</li>
+        <li><b>Corrigir M-03, M-04, M-06 e M-07 no Angular:</b> remover <code>jest-editor-support</code> (zerando <code>npm audit</code>), unificar locale <code>pt-BR</code> entre cards/tabela e gráfico, adicionar testes unitários para referência/desvio/Chart.js e extrair componente de gráfico para recolocar <code>app.css</code> abaixo de 4 kB.</li>
+        <li><b>Corrigir M-05 e B-01:</b> mover <code>#referencia-grafico</code> para dentro de <code>.chapter</code> em <code>05-Simulacao-Sensores.html</code>, sincronizar os textos defasados nos manuais e limpar/ignorar <code>simulacao.saldo</code>.</li>
+      </ol>
+
+      <h3>Antes da publicação em EC2 / nuvem</h3>
+      <ol>
+        <li><b>Corrigir A-03:</b> adicionar autenticação (Caddy e/ou API), restringir <code>AllowedHosts</code>, manter Kestrel em rede privada e configurar <code>KnownProxies</code>/<code>KnownNetworks</code>.</li>
+        <li><b>Corrigir M-02:</b> ativar compressão HTTP e reduzir payload da consulta periódica do dashboard antes de publicar em instância EC2 enxuta (~2 GiB RAM).</li>
+        <li><b>Executar matriz Linux e teste real de 300 s:</b> criar <code>Dockerfile</code>/<code>compose.yaml</code> próprios e revalidar <code>teste_travamento.py --docker</code> + medição de RAM/swap.</li>
+      </ol>
+
+      <h3>Limitações desta auditoria</h3>
+      <ul>
+        <li>Execução em Docker Linux e teste corrido de 300 s em tempo real não foram executados (marcados como <code>NÃO EXECUTADO</code> na matriz).</li>
+        <li>As medições de desempenho refletem o host Windows local e servem de linha de base relativa, não substituindo medição direta na instância EC2 sob carga real.</li>
+        <li>Na Etapa 1 foram alterados apenas os arquivos estritamente vinculados a A-01, A-02 e M-01, além deste relatório e de <code>Docs/Etapas-Desenvolvimento.html</code>.</li>
+      </ul>
+    </section>
+
+    <!-- 12. EVIDÊNCIAS DA ETAPA 1 -->
+    <section id="s12">
+      <h2>12. Evidências da Etapa 1 — Correções A-01, A-02 e M-01</h2>
+      <p>Aplicada refatoração pragmática com SOLID e Clean Code mantendo contratos existentes e compatibilidade Windows/Linux.</p>
+
+      <h3>Alterações realizadas na Etapa 1</h3>
+      <ul>
+        <li><code>DadosEngenharia.Server/Controllers/RegistrosParquetController.cs</code> (<b>A-01</b>): extraídos <code>AbrirVersao</code>, <code>ETagCorresponde</code> e <code>LerSnapshotAsync</code>. Quando o ETag diverge, os bytes do Parquet são copiados para <code>MemoryStream</code> e o <code>FileStream</code> é fechado imediatamente antes de <code>ParquetSerializer.DeserializeAsync</code>, mantendo <code>304 Not Modified</code> sem cópia quando inalterado e <code>499</code> em cancelamento.</li>
+        <li><code>Scripts_ETL/processar_dados_campo.py</code> (<b>A-01 e M-01</b>): separadas responsabilidades em <code>quarentenar_arquivo</code>, <code>ler_e_tipar_txt</code>, <code>publicar_parquet_atomico</code> (retry curto com backoff exponencial limitado para <code>PermissionError</code> no Windows, com limpeza de <code>.tmp</code> em falha) e <code>executar_servico</code> (captura de <code>OSError</code> no loop sem renovar <code>processador.online</code> em caso de erro de I/O, preservando o ponto de instrumentação de <code>teste_travamento.py</code>). TXT vazios, sem linhas, com colunas ausentes ou <code>DataHora</code> inválida são movidos para <code>Dados/quarentena/</code> sem interromper TXT válidos no mesmo ciclo.</li>
+        <li><code>tests/teste_travamento.py</code> (<b>A-02</b>): atualizado <code>campos</code> para o contrato de 9 campos e adicionada verificação de igualdade entre Parquet e JSON da API para <code>valor</code>, <code>valorReferencia</code> e <code>desvioReferencia</code> (com tolerância <code>math.isclose</code> para ponto flutuante).</li>
+        <li><code>tests/teste_enriquecimento.py</code> (<b>M-01 e A-01</b>): incluídos testes automatizados de quarentena (TXT vazio, só cabeçalho, <code>DataHora</code> inválida e coluna ausente junto a TXT válido) e teste unitário de retry em <code>publicar_parquet_atomico</code> para <code>PermissionError</code> transitório no Windows.</li>
+      </ul>
+
+      <h3>Comparativo Antes × Depois e Revalidação Isolada</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Cenário revalidado (pós-Etapa 1)</th>
+              <th>Antes</th>
+              <th>Depois (evidência medida)</th>
+              <th>Resultado</th>
+              <th class="num-col">Duração</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Build .NET API (Debug / Release)</td>
+              <td>0 erros, 0 avisos</td>
+              <td><code>dotnet build DadosEngenharia.Server -p:ApiOnly=true</code> — 0 erros, 0 avisos</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">6,0 s / 1,8 s</td>
+            </tr>
+            <tr>
+              <td>Sintaxe Python (8 arquivos)</td>
+              <td>Exit 0</td>
+              <td><code>python -m py_compile Scripts_ETL\*.py tests\*.py</code> — Exit 0</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">&lt; 1 s</td>
+            </tr>
+            <tr>
+              <td><code>tests/teste_enriquecimento.py</code> (+ M-01 / A-01)</td>
+              <td>Exit 0 (sem quarentena/retry)</td>
+              <td>Exit 0 — 4 TXT inválidos em <code>quarentena/</code>, TXT válido no Parquet (13 linhas), retry 3 tentativas OK</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">1,3 s</td>
+            </tr>
+            <tr>
+              <td><code>tests/teste_https.py</code></td>
+              <td>Exit 0</td>
+              <td>Exit 0 — HTTP local, Scalar, 307 Kestrel/porta e Production</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">4,4 s</td>
+            </tr>
+            <tr>
+              <td><code>tests/teste_sincronizacao.py</code></td>
+              <td>Exit 0</td>
+              <td>Exit 0 — travas, início idempotente, limpeza, retenção, heartbeats e <code>controlar.ps1</code></td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">15,0 s</td>
+            </tr>
+            <tr>
+              <td><code>tests/teste_travamento.py</code> (oficial · A-02)</td>
+              <td><b>Falhou</b> (linha 144, 7 vs 9 campos)</td>
+              <td><b>Exit 0</b> — pausa 20,00 s, HTTP 409, retomada sem navegador, 9 campos, falha dupla (290 s), retorno parcial, cancelamento por parada/limpeza e conclusão sem retomada</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">38,4 s</td>
+            </tr>
+            <tr>
+              <td>Carga concorrente Windows (<code>verify_etapa1.py</code> · A-01 + M-01)</td>
+              <td><b>22 / 40 falhas</b> <code>WinError 5</code> · crash em TXT inválido</td>
+              <td><b>60 / 60 substituições OK</b> (0 erros de leitura, 0 erros de replace) com 4 leitores concorrentes em 25.002 linhas; ETag <code>304</code> OK; Parquet legado 7 cols OK; ETL vivo quarentenou <code>corrompido.txt</code> e <code>vazio.txt</code>, processou <code>valido.txt</code> (desvio <code>2,5</code>) mantendo heartbeat online e encerramento limpo (exit 0)</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">~6 s</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 13. EVIDÊNCIAS DA ETAPA 2 -->
+    <section id="s13">
+      <h2>13. Evidências da Etapa 2 — Correções M-03, M-04 e Teste Permanente de Concorrência</h2>
+      <p>Escopo executado exclusivamente para padronização numérica <code>pt-BR</code>, tratamento de medições nulas sem conversão para zero, ampliação da suíte unitária Angular e incorporação do teste permanente de concorrência da Etapa 1.</p>
+
+      <h3>Alterações realizadas na Etapa 2</h3>
+      <ul>
+        <li><code>DadosEngenharia.client/src/app/app-module.ts</code> (<b>M-04</b>): registrados <code>registerLocaleData(localePt)</code> e <code>{ provide: LOCALE_ID, useValue: 'pt-BR' }</code>.</li>
+        <li><code>DadosEngenharia.client/src/app/app.ts</code> (<b>M-04</b>): ajustada tipagem <code>RegistroParquet.valor: number | null</code>; extraído helper puro <code>formatarNumero()</code> reutilizado por <code>formatarMedicao()</code> (normalizando <code>-0</code> para <code>0</code> e retornando <code>—</code> para <code>null</code>/não finito); preservado <code>null</code> nos arrays de dados do Chart.js com <code>spanGaps: false</code> também no dataset de medições; configurado <code>locale: 'pt-BR'</code> nas opções do Chart.js; ajustado <code>tooltip.filter</code> para <code>(_item, index) =&gt; index === 0</code>, garantindo exibição de tooltip mesmo quando <code>valor</code> é nulo e <code>valorReferencia</code> está preenchido.</li>
+        <li><code>DadosEngenharia.client/src/app/app.html</code> (<b>M-04</b>): cards e tabela passaram a usar <code>formatarNumero()</code> / <code>formatarMedicao()</code> preservando a identidade visual (<code>&lt;span class="unidade"&gt;</code>) e exibindo <code>—</code> quando <code>valor == null</code> (sem inventar <code>0,00</code> nem exibir unidade órfã).</li>
+        <li><code>DadosEngenharia.client/src/app/app.spec.ts</code> (<b>M-03</b>): mock do Chart.js evoluído para capturar <code>data</code>, <code>options</code> e espionar <code>update</code>/<code>destroy</code>; adicionados 4 novos testes (total <b>17 testes</b>: 16 em <code>app.spec.ts</code> + 1 em <code>sobre.spec.ts</code>) cobrindo localização <code>pt-BR</code> no painel, referência zero (<code>0,00 Pa</code>) e desvio zero sem sinal, referência nula (Parquet legado) e medição nula (<code>valor: null</code> → <code>—</code> e <code>null</code> no dataset), callbacks de tooltip e troca de sensores atualizando datasets sem recriar o gráfico.</li>
+        <li><code>tests/teste_concorrencia_parquet.py</code> (<b>incorporação da Etapa 1</b>): o script temporário <code>verify_etapa1.py</code> foi incorporado permanentemente em <code>tests/</code> com caminhos relativos ao repositório, localização automática da DLL (Release/Debug), porta loopback efêmera e pasta temporária isolada.</li>
+      </ul>
+
+      <h3>Revalidação da Etapa 2 (testes isolados + navegador real)</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Verificação (pós-Etapa 2)</th>
+              <th>Ambiente</th>
+              <th>Evidência medida</th>
+              <th>Resultado</th>
+              <th class="num-col">Duração</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>tests/teste_concorrencia_parquet.py</code> (permanente)</td>
+              <td>Windows · Pasta temp isolada</td>
+              <td>Exit 0 — <b>60/60</b> publicações e <b>17</b> leituras concorrentes sem erro; ETag <code>304</code> OK; Parquet legado 7 cols OK; ETL vivo com quarentena (<code>corrompido.txt</code>, <code>vazio.txt</code>) e enriquecimento OK</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">5,7 s</td>
+            </tr>
+            <tr>
+              <td><code>tests/teste_enriquecimento.py</code></td>
+              <td>Windows · Pasta temp isolada</td>
+              <td>Exit 0 — enriquecimento, legado, quarentena e retry OK</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">1,2 s</td>
+            </tr>
+            <tr>
+              <td><code>npx ng test --watch=false</code> (Vitest 5.1.2)</td>
+              <td>Windows · Angular 22.3.1</td>
+              <td>Exit 0 — <b>17 / 17 testes aprovados</b> (<code>app.spec.ts</code>: 16, <code>sobre.spec.ts</code>: 1)</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">24,4 s</td>
+            </tr>
+            <tr>
+              <td><code>npx ng build --output-path &lt;scratch&gt;</code></td>
+              <td>Windows · Angular 22.3.1</td>
+              <td>Exit 0 (warning pré-existente de M-07 mantido fora de escopo: <code>app.css</code> 4,45 kB &gt; 4 kB)</td>
+              <td><span class="badge st-warn">Aprovado c/ aviso</span></td>
+              <td class="num-col">9,6 s</td>
+            </tr>
+            <tr>
+              <td>Navegador real (<code>http://127.0.0.1:63998/#/</code>)</td>
+              <td>Build Etapa 2 + API Release isolada</td>
+              <td>0 erros de console; 29/29 HTTP 200; cards e tabela em <code>pt-BR</code> (<code>1.474,20 °C</code>, <code>-0,40 Pa</code>, <code>805,00 °C</code>, <code>—</code>); eixo Y em <code>pt-BR</code> (<code>1.475</code> / <code>1,5</code>); Forno 02 com <code>valor: null</code> exibindo <code>—</code> nos cards, tabela, indicadores e tooltip (<code>Referência: 1.425,00 °C</code>) sem cair para zero; Bancada Zero exibindo <code>Referência nominal: 0,00 Pa</code></td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 14. EVIDÊNCIAS DA ETAPA 3 -->
+    <section id="s14">
+      <h2>14. Evidências da Etapa 3 — Correções M-05, M-06, M-07 e B-01</h2>
+      <p>Refatoração incremental com SOLID e Clean Code no Angular e no .NET, limpeza verificada de dependências npm (sem <code>npm audit fix --force</code>), sincronização dos manuais/fluxogramas e proteção do artefato residual no <code>.gitignore</code>.</p>
+
+      <h3>Alterações realizadas na Etapa 3</h3>
+      <ul>
+        <li><code>.gitignore</code> (<b>B-01</b>): incluído <code>DadosEngenharia.Server/Dados/simulacao.saldo</code> (confirmado sem referências no código-fonte), removendo o arquivo residual do estado não rastreado do Git sem apagar dados locais.</li>
+        <li><code>DadosEngenharia.client/package.json</code> e <code>package-lock.json</code> (<b>M-06</b>): verificado uso efetivo em todo o repositório — <code>jest-editor-support</code> (<code>32.0.0-beta.1</code>, 0 usos) foi removida, eliminando 221 pacotes transitivos; <code>run-script-os</code> (usada pelo script <code>"start": "run-script-os"</code>) foi movida para <code>devDependencies</code> com versão fixa <code>^1.1.6</code>. <code>npm audit</code> caiu de 6 moderadas para <b>0 vulnerabilidades</b>.</li>
+        <li><b>Angular (M-07):</b> extraídos <code>telemetria.model.ts</code> (tipos e formatadores puros <code>pt-BR</code>), <code>telemetria.service.ts</code> (comunicação HTTP com as 4 rotas) e o componente standalone <code>grafico-telemetria.{ts,html,css}</code> (encapsulando seletor, indicadores e ciclo de vida do Chart.js). A separação reduziu <code>app.css</code> abaixo do orçamento de 4,00 kB (<b>0 warnings no <code>ng build</code></b>, sem alterar <code>angular.json</code>) e preservou integralmente a interface pública de <code>App</code> e os 17 testes existentes.</li>
+        <li><b>.NET (M-07):</b> criado <code>ArmazenamentoDados.cs</code> (fonte única de verdade para <code>Dados:PastaBase</code> e caminhos de entrada/processados/Parquet/flags, eliminando duplicação em <code>Program.cs</code>, <code>MonitorSimulacao.cs</code>, <code>SimulacaoController.cs</code> e <code>RegistrosParquetController.cs</code>); injetado <code>TimeProvider</code> em <code>MonitorSimulacao</code>; movido <code>TravaDados.cs</code> do namespace <code>Controllers</code> para <code>DadosEngenharia.Server</code> com <code>SemaphoreSlim</code> indexado por diretório normalizado (<code>ConcurrentDictionary</code>).</li>
+        <li><b>Manuais e fluxogramas (M-05):</b> corrigida estrutura HTML de <code>05-Simulacao-Sensores.html</code> (<code>#referencia-grafico</code> movido para dentro de <code>.chapter</code> antes do <code>footer</code>, formato real de array JSON na raiz e contrato de 9 campos + quarentena); atualizados diagramas SVG em <code>01-Arquitetura.html</code> e <code>Fluxos-ETL-Heartbeat.html</code> (substituindo métodos removidos por <code>MonitorSimulacao.Atualizar()</code>); corrigido estado de retomada em <code>06-Decisoes-Arquiteturais.html</code>; sincronizados numeração <code>/ 07</code> nos Guias 01–06, índice de busca e card deste relatório em <code>Manual/index.html</code>; adicionado aviso de documento histórico em <code>Docs/fluxo-etl-dados-campo-v5.html</code>.</li>
+      </ul>
+
+      <h3>Revalidação completa da Etapa 3 (ambientes isolados)</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Verificação (pós-Etapa 3)</th>
+              <th>Ambiente</th>
+              <th>Evidência medida</th>
+              <th>Resultado</th>
+              <th class="num-col">Duração</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>npm audit</code></td>
+              <td>Windows · npm 12.2.3</td>
+              <td><b>0 vulnerabilidades</b> (0 info, 0 low, 0 moderate, 0 high, 0 critical); 221 pacotes removidos</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">2,0 s</td>
+            </tr>
+            <tr>
+              <td><code>dotnet build DadosEngenharia.Server -p:ApiOnly=true</code> (Debug / Release)</td>
+              <td>Windows · .NET SDK 11.0.101</td>
+              <td>Exit 0 — <b>0 erros, 0 avisos</b></td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">9,5 s / 1,4 s</td>
+            </tr>
+            <tr>
+              <td><code>npx ng test --watch=false</code> (Vitest 5.1.2)</td>
+              <td>Windows · Angular 22.3.1</td>
+              <td>Exit 0 — <b>17 / 17 testes aprovados</b> (<code>app.spec.ts</code>: 16, <code>sobre.spec.ts</code>: 1)</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">16,4 s</td>
+            </tr>
+            <tr>
+              <td><code>npx ng build --output-path &lt;scratch&gt;</code></td>
+              <td>Windows · Angular 22.3.1</td>
+              <td>Exit 0 — <b>0 warnings</b> (budget de 4,00 kB respeitado sem alteração em <code>angular.json</code>)</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">5,5 s</td>
+            </tr>
+            <tr>
+              <td><code>tests/teste_enriquecimento.py</code></td>
+              <td>Windows · Pasta temp isolada</td>
+              <td>Exit 0 — enriquecimento, legado, quarentena e retry OK</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">1,0 s</td>
+            </tr>
+            <tr>
+              <td><code>tests/teste_https.py</code></td>
+              <td>Windows · Portas efêmeras</td>
+              <td>Exit 0 — HTTP local, Scalar, 307 Kestrel/porta e Production</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">3,3 s</td>
+            </tr>
+            <tr>
+              <td><code>tests/teste_sincronizacao.py</code></td>
+              <td>Windows · Pasta temp isolada</td>
+              <td>Exit 0 — travas por diretório, início idempotente, limpeza, retenção e heartbeats OK</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">14,8 s</td>
+            </tr>
+            <tr>
+              <td><code>tests/teste_travamento.py</code></td>
+              <td>Windows · Pasta temp isolada</td>
+              <td>Exit 0 — pausa 20,00 s, HTTP 409, retomada sem navegador, 9 campos, falha dupla (290 s) e conclusão</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">36,9 s</td>
+            </tr>
+            <tr>
+              <td><code>tests/teste_concorrencia_parquet.py</code></td>
+              <td>Windows · Pasta temp isolada</td>
+              <td>Exit 0 — <b>60/60</b> publicações e <b>24</b> leituras concorrentes sem erro; ETag <code>304</code>, legado e quarentena OK</td>
+              <td><span class="badge st-ok">Aprovado</span></td>
+              <td class="num-col">4,7 s</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 15. EVIDÊNCIAS DA ETAPA 4 -->
+    <section id="s15">
+      <h2>15. Evidências da Etapa 4 — Correção M-02 e Benchmark Comparativo (129.600 linhas)</h2>
+      <p>Implementada consulta dedicada para o dashboard com leitura colunar, cache compacto por versão do arquivo, compressão HTTP e proteção contra respostas atrasadas na troca de sensores.</p>
+
+      <h3>Alterações realizadas na Etapa 4</h3>
+      <ul>
+        <li><code>DadosEngenharia.Server/Models/PainelTelemetria.cs</code> e <code>RepositorioParquet.cs</code>: leitura colunar via <code>ParquetReader.ReadAsync</code> (Parquet.Net 6.1.0) materializando apenas os registros necessários (~165 objetos em vez de 129.600) em um índice compacto em cache por versão do arquivo <code>(Ticks, Tamanho)</code>, com fechamento imediato do <code>FileStream</code> (A-01 preservado), compatibilidade com Parquet legado (7 colunas), invalidação automática em nova publicação/<code>FileNotFoundException</code> e invalidação explícita em <code>SimulacaoController.LimparDados()</code>.</li>
+        <li><code>DadosEngenharia.Server/Controllers/RegistrosParquetController.cs</code> e <code>Program.cs</code>: adicionado <code>GET /api/RegistrosParquet/painel?equipamento=...&amp;sensor=...</code> retornando <code>totalRegistros</code>, <code>resumoSensores</code>, <code>ultimosRegistros</code> (15), <code>equipamentoSelecionado</code>, <code>sensorSelecionado</code> e <code>serieGrafico</code> (30) com ETag por versão+série (<code>304 Not Modified</code>). Preservado <code>GET /api/RegistrosParquet</code> integral para compatibilidade. Habilitada compressão HTTP (Brotli e Gzip, <code>CompressionLevel.Fastest</code>, <code>EnableForHttps = true</code>).</li>
+        <li><code>DadosEngenharia.client/src/app/telemetria.model.ts</code>, <code>telemetria.service.ts</code>, <code>app.ts</code>, <code>app.html</code> e <code>app.spec.ts</code>: painel migrado para <code>/api/registrosparquet/painel</code> com controle de concorrência em 3 camadas (cancelamento via <code>unsubscribe()</code>, sequência monotônica <code>versaoLeitura</code> e validação de chave solicitada vs atendida) impedindo que respostas atrasadas de outro sensor sobrescrevam o gráfico atual. Suíte Angular ampliada para <b>18 testes</b>.</li>
+        <li><code>tests/teste_painel_otimizado.py</code> (permanente): valida paridade campo a campo com o endpoint legado, compressão <code>gzip</code>, ETag <code>304</code>, troca de sensor, fallback, invalidação pós-publicação e pós-limpeza, além de modo <code>--benchmark</code> com 129.600 linhas.</li>
+      </ul>
+
+      <h3>Benchmark comparativo — 129.600 linhas (24 h contínuas · processos isolados)</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Métrica (129.600 linhas · Parquet 958,5 KB)</th>
+              <th class="num-col">Legado <code>/api/RegistrosParquet</code></th>
+              <th class="num-col">Otimizado <code>/api/RegistrosParquet/painel</code></th>
+              <th>Ganho observado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Payload JSON sem compressão</td>
+              <td class="num-col">27,24 MB</td>
+              <td class="num-col">10,55 KB</td>
+              <td><b>-99,96%</b> (~2.644× menor)</td>
+            </tr>
+            <tr>
+              <td>Payload HTTP com <code>gzip</code></td>
+              <td class="num-col">3,07 MB</td>
+              <td class="num-col">1,38 KB</td>
+              <td><b>-99,96%</b> vs legado gzip / <b>-99,995%</b> vs bruto</td>
+            </tr>
+            <tr>
+              <td>Latência 1ª consulta (fria · 200 OK)</td>
+              <td class="num-col">956,1 ms (raw) / 598,6 ms (gzip)</td>
+              <td class="num-col">429,5 ms</td>
+              <td><b>2,2× mais rápida</b> na 1ª leitura</td>
+            </tr>
+            <tr>
+              <td>Latência troca de sensor (cache quente · média 20 reqs)</td>
+              <td class="num-col">598,6 ms</td>
+              <td class="num-col">6,11 ms</td>
+              <td><b>~98× a 156× mais rápida</b></td>
+            </tr>
+            <tr>
+              <td>Latência polling inalterado (ETag 304 · média 20 reqs)</td>
+              <td class="num-col">~4–22 ms (0 bytes)</td>
+              <td class="num-col">4,66 ms (0 bytes)</td>
+              <td>Sem re-leitura nem serialização</td>
+            </tr>
+            <tr>
+              <td>CPU acumulada no processo API</td>
+              <td class="num-col">3.218,7 ms (em 2 reqs)</td>
+              <td class="num-col">1.296,9 ms (em 42 reqs)</td>
+              <td><b>2,5× menos CPU</b> atendendo 21× mais requisições</td>
+            </tr>
+            <tr>
+              <td>Memória Working Set (antes → depois)</td>
+              <td class="num-col">63,0 → 178,1 MB (+115,1 MB)</td>
+              <td class="num-col">63,3 → 124,9 → 128,4 MB (+65,1 MB)</td>
+              <td><b>-49,7 MB</b> no pico e estável após 40 requisições (+3,5 MB)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Revalidação completa da Etapa 4 (ambientes isolados + navegador real)</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Suíte / Verificação (pós-Etapa 4)</th>
+              <th>Resultado</th>
+              <th class="num-col">Duração</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>dotnet build DadosEngenharia.Server -p:ApiOnly=true</code> (Debug / Release) — 0 erros, 0 avisos</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">5,3 s / 1,6 s</td></tr>
+            <tr><td><code>python tests/teste_painel_otimizado.py --benchmark</code> (paridade, gzip, ETag, limpeza, 129.6k)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">10,8 s</td></tr>
+            <tr><td><code>npx ng test --watch=false</code> (<b>18 / 18 testes</b>: 17 em <code>app.spec.ts</code> + 1 em <code>sobre.spec.ts</code>)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">17,1 s</td></tr>
+            <tr><td><code>npx ng build --output-path &lt;scratch&gt;</code> — <b>0 warnings</b></td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">5,9 s</td></tr>
+            <tr><td><code>tests/teste_enriquecimento.py</code> · <code>teste_https.py</code> · <code>teste_sincronizacao.py</code> · <code>teste_travamento.py</code> · <code>teste_concorrencia_parquet.py</code></td><td><span class="badge st-ok">5 / 5 Aprovados</span></td><td class="num-col">62,4 s total</td></tr>
+            <tr><td>Navegador real (<code>http://127.0.0.1:63997/#/</code>) — 0 erros, 200→304 em <code>/painel</code>, troca rápida de 4 cards sincronizada</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 16. EVIDÊNCIAS DA ETAPA 4.1 -->
+    <section id="s16">
+      <h2>16. Evidências da Etapa 4.1 — Correções B-02 a B-06 e I-02</h2>
+      <p>Ajustes pontuais de modernização Angular, tree-shaking do Chart.js, higiene C#/TS, legibilidade da legenda em telas pequenas (320 px e 390 px), resiliência na limpeza/travas/fuso e padronização de fins de linha sem alterações em massa.</p>
+
+      <h3>Alterações realizadas na Etapa 4.1</h3>
+      <ul>
+        <li><b>B-02</b> (<code>DadosEngenharia.client/src/app/app-module.ts</code>): substituído <code>HttpClientModule</code> por <code>provideHttpClient()</code> em <code>providers</code>; bundle inicial caiu de <code>327,56 kB</code> para <code>323,29 kB</code> (<code>-4,27 kB</code>).</li>
+        <li><b>B-03</b> (<code>DadosEngenharia.client/src/app/grafico-telemetria.ts</code> e <code>app.spec.ts</code>): substituído <code>registerables</code> pelos 8 módulos efetivamente usados (<code>LineController</code>, <code>LineElement</code>, <code>PointElement</code>, <code>LinearScale</code>, <code>CategoryScale</code>, <code>Filler</code>, <code>Tooltip</code>, <code>Legend</code>). O chunk lazy <code>app</code> caiu de <code>239,78 kB</code> (<code>70,71 kB</code> transferido) para <b><code>202,82 kB</code></b> (<b><code>61,21 kB</code></b> transferido) — redução de <b>-36,96 kB raw (-15,4%)</b>.</li>
+        <li><b>B-04</b> (<code>RegistrosParquetController.cs</code>, <code>RegistrosParquet.cs</code>, <code>app.ts</code>): <code>RegistrosParquetController</code> passou a herdar <code>ControllerBase</code>; removido <code>using Microsoft.AspNetCore.Mvc;</code> ocioso e normalizada indentação com 4 espaços em <code>RegistrosParquet.cs</code>; <code>timerRelogio</code> em <code>app.ts</code> tipado como <code>ReturnType&lt;typeof setInterval&gt;</code>.</li>
+        <li><b>B-05</b> (<code>grafico-telemetria.ts</code> e <code>app.spec.ts</code>): unidade obtida do ponto mais recente (<code>pontos[pontos.length - 1]</code>), rótulo simplificado para <code>Medição (${unidade})</code> e legenda configurada com <code>position: 'top'</code>, <code>align: 'start'</code>, <code>boxWidth: 20</code>, <code>font.size: 12</code>. Validado em navegador real a <b>390×844</b> (linha única sem corte) e <b>320×640</b> (quebra limpa em 2 linhas, 0 overflow horizontal).</li>
+        <li><b>B-06</b> (<code>telemetria.service.ts</code>, <code>app.ts</code>, <code>app.spec.ts</code>, <code>heartbeat.py</code>, <code>coletor_dados.py</code>, <code>processar_dados_campo.py</code>, <code>teste_enriquecimento.py</code>): adicionado <code>timeout: 10000</code> em <code>limparDados()</code>; respostas incertas (<code>TimeoutError</code> ou <code>status === 0</code>) preservam os dados visíveis, exibem aviso claro e reconciliam estado via <code>sincronizarStatus()</code> + <code>buscarDados(true)</code>. Em <code>heartbeat.py</code>, <code>trava()</code> passou a usar bloqueio não-bloqueante (<code>LK_NBLCK</code> no Windows / <code>LOCK_EX | LOCK_NB</code> no Linux) com prazo explícito de 10 s (<code>TimeoutError</code>, alinhado ao C#), e horário centralizado via <code>agora_local()</code> (suportando <code>DADOS_FUSO_HORARIO</code> e logando <code>descricao_fuso()</code> na inicialização). <b>Nota de transparência:</b> o comportamento de travas e fuso foi validado no Windows (incluindo teste cross-process de <code>TimeoutError</code>); a compatibilidade em <b>Linux permanece NÃO VALIDADA</b> até execução real em Docker Linux.</li>
+        <li><b>I-02</b> (<code>.gitattributes</code>): criada política explícita de EOL (<code>lf</code> para código/docs/config, <code>crlf</code> para <code>.ps1</code>, <code>binary</code> para <code>.parquet</code>/imagens) sem reescrita em massa da árvore de trabalho.</li>
+      </ul>
+
+      <h3>Revalidação completa da Etapa 4.1 (ambientes isolados + navegador real)</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Verificação (pós-Etapa 4.1)</th>
+              <th>Resultado</th>
+              <th class="num-col">Duração / Evidência</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>dotnet build DadosEngenharia.Server -p:ApiOnly=true</code> (Debug / Release)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">6,7 s / 1,8 s (0 erros, 0 avisos)</td></tr>
+            <tr><td><code>npx ng test --watch=false</code> (Vitest 5.1.2)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col"><b>20 / 20 testes</b> (19 + 1 · 16,9 s)</td></tr>
+            <tr><td><code>npx ng build --output-path &lt;scratch&gt;</code></td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col"><b>0 warnings</b> · <code>app</code> 202,82 kB (-36,96 kB)</td></tr>
+            <tr><td><code>npm audit</code></td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col"><b>0 vulnerabilidades</b></td></tr>
+            <tr><td><code>tests/teste_enriquecimento.py</code> (+ timeout de trava cross-process)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">1,74 s (Exit 0)</td></tr>
+            <tr><td><code>teste_https.py</code> · <code>teste_sincronizacao.py</code> · <code>teste_travamento.py</code> · <code>teste_concorrencia_parquet.py</code> · <code>teste_painel_otimizado.py</code></td><td><span class="badge st-ok">5 / 5 Aprovados</span></td><td class="num-col">63,8 s total (Exit 0)</td></tr>
+            <tr><td>Navegador real (Desktop 1280×800 · Mobile 390×844 · Mobile 320×640)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">0 erros; 0 overflow; legenda sem cortes em 390 px e 320 px</td></tr>
+            <tr><td><code>git diff --check</code></td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">Exit 0 (0 erros de whitespace)</td></tr>
+            <tr><td>Compatibilidade Linux em Docker (B-06 / I-01)</td><td><span class="badge st-na">Não executado</span></td><td class="num-col">Pendente de Dockerfile/Compose e teste real Linux</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 17. EVIDÊNCIAS DA ETAPA 5 -->
+    <section id="s17">
+      <h2>17. Evidências da Etapa 5 — Segurança e Controle de Acesso (A-03)</h2>
+      <p>Implementada autenticação por cookie seguro no ASP.NET Core com dois perfis de demonstração (<code>Visitante</code> e <code>Operador</code>), proteção contra CSRF/XSRF, limite de tentativas de login, expiração de sessão, restrição de <code>AllowedHosts</code> e configuração explícita de proxies confiáveis para o futuro Caddy — aplicada integralmente no backend inclusive em <code>Development</code>, sem banco de usuários nem cadastro público.</p>
+
+      <h3>Decisões arquiteturais e arquivos alterados</h3>
+      <ul>
+        <li><b>Backend .NET — Segurança e configuração</b> (<code>DadosEngenharia.Server/Seguranca/OpcoesAutenticacao.cs</code>, <code>HashSenha.cs</code>, <code>LimitadorTentativasLogin.cs</code>, <code>ServicoAutenticacao.cs</code>, <code>ValidarCsrfAttribute.cs</code>, <code>Controllers/AuthController.cs</code>, <code>Program.cs</code>, <code>appsettings*.json</code>, <code>DadosEngenharia.Server.csproj</code>):
+          <ul>
+            <li>Credenciais configuráveis fora do Git (<code>UserSecretsId</code> local / variáveis de ambiente em produção; <code>.env*</code> e <code>appsettings.Local.json</code> adicionados ao <code>.gitignore</code>), com utilitário CLI <code>dotnet run -- --gerar-hash</code> gerando hash <code>PBKDF2-HMAC-SHA512</code> com mínimo OWASP de <b>220.000 iterações</b> (salt 16 bytes, comparação em tempo constante + hash fictício para equalização em usuário ausente, duplicado ou com hash inválido; hashes &lt; 220.000 iterações, senhas em texto puro e perfis inválidos são recusados com HTTP <code>401</code>).</li>
+            <li>Cookie de sessão <code>DadosEngenharia.Sessao</code> com <code>HttpOnly</code>, <code>SameSite=Strict</code>, expiração fixa configurável (<code>ExpiracaoSessaoMinutos</code>, <code>SlidingExpiration = false</code>) e <code>CookieSecurePolicy.Always</code> em <code>Production</code> (<code>SameAsRequest</code> em <code>Development</code>). Eventos JSON customizados devolvem <code>401</code>/<code>403</code> limpos nas rotas <code>/api</code> sem redirecionamento HTML.</li>
+            <li>Proteção CSRF nativa do ASP.NET Core (<code>IAntiforgery</code> com cookie <code>DadosEngenharia.Antiforgery</code> <code>HttpOnly</code> protegido por Data Protection + <code>RequestToken</code> transportado em <code>XSRF-TOKEN</code>/<code>X-XSRF-TOKEN</code>) reforçada por <code>ProvedorDadosSessaoCsrf</code> (<code>IAntiforgeryAdditionalDataProvider</code>) vinculado ao usuário, perfil e claim <code>sid</code> único por sessão. Não depende de comparação simples cookie == cabeçalho; tokens inválidos, forjados, pré-login, de outra sessão do mesmo usuário, pós-logout ou pré-alternância de perfil são rejeitados (<code>400</code>). <code>ValidarCsrfAttribute</code> executa como <code>IAsyncActionFilter</code> após <code>[Authorize]</code>, preservando <code>401</code>/<code>403</code>.</li>
+            <li><code>LimitadorTentativasLogin</code> (baseado em <code>TimeProvider</code>) limita tentativas por IP+usuário e por IP (<code>429</code> + <code>Retry-After</code>), normaliza/trunca chaves longas, aplica expiração automática de janelas e controla o teto em memória (<code>MaxEntradasLimitadorLogin</code>, padrão 4.096) priorizando eviction de chaves de usuário para manter bloqueios ativos por IP sob flood.</li>
+            <li>Proteção global contra cache compartilhado em <code>/api/*</code> via middleware em <code>Program.cs</code>: garante <code>Vary: Cookie</code> (preservando <code>Accept-Encoding</code>) e <code>Cache-Control: private, no-store, no-cache, must-revalidate</code> + <code>Pragma: no-cache</code> em <code>AuthController</code>, <code>SimulacaoController</code> e respostas de erro (<code>401</code>/<code>403</code>/<code>404</code>/<code>429</code>); em <code>RegistrosParquetController</code> aplica <code>private, no-cache, must-revalidate</code> + <code>Vary: Cookie</code>, preservando <code>ETag</code>/<code>304</code> apenas no cache privado do navegador.</li>
+            <li><code>SimulacaoController</code> e <code>RegistrosParquetController</code> protegidos com <code>[Authorize]</code>; <code>POST /iniciar</code>, <code>/parar</code> e <code>/limpar</code> exigem <code>[Authorize(Roles = "Operador")]</code> e <code>[ValidarCsrf]</code>.</li>
+            <li><code>AllowedHosts</code> restrito a <code>localhost;127.0.0.1;[::1]</code> por padrão (com <code>PostConfigure&lt;HostFilteringOptions&gt;</code> <em>fail-closed</em> quando não configurado); <code>ProxyReverso</code> só habilita <code>ForwardedHeaders</code> quando configurado e aceita somente <code>KnownProxies</code>/<code>KnownIPNetworks</code> explícitos; Scalar e OpenAPI mantidos restritos a <code>Development</code>.</li>
+          </ul>
+        </li>
+        <li><b>Frontend Angular</b> (<code>autenticacao.service.ts</code>, <code>autenticacao.guard.ts</code>, <code>login.{ts,html,css}</code>, <code>shell.ts</code>, <code>app.{ts,html}</code>, <code>app-module.ts</code>, <code>app-routing-module.ts</code>, <code>sobre.html</code>, <code>app.spec.ts</code>, <code>login.spec.ts</code>):
+          <ul>
+            <li>Tela <code>/#/entrar</code> no tema escuro com ícones Lucide; página <code>/#/sobre</code> mantida pública; rota <code>/#/</code> protegida por <code>autenticacaoGuard</code>.</li>
+            <li>Cabeçalho exibe usuário conectado, badge de perfil, <b>Alternar</b> (<code>/#/entrar?trocar=1</code>) e <b>Sair</b>. Para <code>Visitante</code>, os botões de controle/limpeza são ocultados e substituídos pelo indicador <em>Perfil Visitante · Somente leitura</em>.</li>
+            <li><code>withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' })</code> integrado ao <code>provideHttpClient()</code>; tratamento claro de HTTP <code>401</code> (redireciona para <code>/entrar?motivo=expirada</code>), HTTP <code>403</code> (aviso preservando dados) e preservação integral de HTTP <code>409</code> na limpeza.</li>
+          </ul>
+        </li>
+        <li><b>Testes Python isolados sem bypass</b> (<code>tests/_auth_helper.py</code>, <code>tests/teste_seguranca.py</code> e adaptação das 6 suítes existentes): todas as suítes passaram a autenticar com usuários de teste temporários em memória via variáveis de ambiente isoladas, com cookie de sessão e cabeçalho <code>X-XSRF-TOKEN</code>.</li>
+      </ul>
+
+      <h3>Revalidação completa da Etapa 5 (ambientes isolados + navegador real)</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Verificação (pós-Etapa 5)</th>
+              <th>Resultado</th>
+              <th class="num-col">Duração / Evidência</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>dotnet build DadosEngenharia.Server -p:ApiOnly=true</code> (Debug / Release)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">5,14 s / 1,66 s (0 erros, 0 avisos)</td></tr>
+            <tr><td><code>dotnet run -- --gerar-hash</code> (CLI PBKDF2-HMAC-SHA512 OWASP)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">Exit 0 · formato <code>pbkdf2-sha512$220000$...</code></td></tr>
+            <tr><td><code>tests/teste_seguranca.py</code> (CLI 220k, credenciais ausentes/inválidas/duplicadas/hash &lt; 220k/cookie forjado → 401; 401 sem bypass em Development; CSRF nativo + <code>sid</code> rejeitando double-submit forjado, token pré-login, outra sessão do mesmo usuário, alternância Visitante→Operador e logout+relogin; limitador 429 + expiração real + flood acima de <code>MaxEntradasLimitadorLogin=32</code>; <code>Cache-Control</code> private/no-store + <code>Vary: Cookie</code> em todo <code>/api/*</code>; expiração de sessão 2 s → 401; <code>AllowedHosts</code> 400; cookies <code>Secure; HttpOnly; SameSite=Strict</code> em Production)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">20,69 s (Exit 0)</td></tr>
+            <tr><td><code>tests/teste_enriquecimento.py</code></td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">2,06 s (Exit 0)</td></tr>
+            <tr><td><code>tests/teste_https.py</code> (adaptado com sessão autenticada + 401 anônimo)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">4,74 s (Exit 0)</td></tr>
+            <tr><td><code>tests/teste_sincronizacao.py</code> (adaptado com Operador + CSRF)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">16,36 s (Exit 0)</td></tr>
+            <tr><td><code>tests/teste_travamento.py</code> (adaptado com Operador + CSRF · pausa 20 s, 409, retomada, 9 campos)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">39,72 s (Exit 0)</td></tr>
+            <tr><td><code>tests/teste_concorrencia_parquet.py</code> (60/60 substituições Windows + ETag 304 + legado + quarentena)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">6,08 s (Exit 0)</td></tr>
+            <tr><td><code>tests/teste_painel_otimizado.py</code> (<code>/painel</code>, Gzip, ETag, troca de sensor, invalidação pós-limpeza)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">2,58 s (Exit 0)</td></tr>
+            <tr><td><code>npx ng test --watch=false</code> (Vitest 5.1.2)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col"><b>26 / 26 testes</b> (21 <code>app</code> + 4 <code>login</code> + 1 <code>sobre</code> · 24,74 s)</td></tr>
+            <tr><td><code>npx ng build --output-path &lt;scratch&gt;</code></td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col"><b>0 warnings</b> · <code>app</code> 204,77 kB · <code>login</code> 45,69 kB (6,72 s)</td></tr>
+            <tr><td><code>npm audit</code></td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col"><b>0 vulnerabilidades</b></td></tr>
+            <tr><td>Navegador real (<code>http://127.0.0.1:63995</code> · 1280×800, 390×844 e 320×640)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">0 erros de console; redirect <code>/#/entrar</code>; <code>/#/sobre</code> público; 401 login inválido; Visitante somente leitura; Alternar → Operador; Logout; 0 overflow em 390 px e 320 px</td></tr>
+            <tr><td><code>git diff --check</code></td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">Exit 0 (0 erros de whitespace)</td></tr>
+            <tr><td>Compatibilidade Linux em Docker (I-01) e testes unitários .NET (I-03)</td><td><span class="badge st-na">Não executado</span></td><td class="num-col">Fora do escopo da Etapa 5; previstos nas próximas etapas</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 18. EVIDÊNCIAS DA ETAPA 6 -->
+    <section id="s18">
+      <h2>18. Evidências da Etapa 6 — Docker Compose e Validação Linux (I-01 e B-06)</h2>
+      <p>Criados os artefatos de containerização multi-stage Linux e executada validação real ponta a ponta no Docker Engine <code>29.9.3 / linux</code> (Compose <code>v5.7.1</code>) em projeto isolado (<code>dadosengenharia_teste</code>), sem interferir em outros containers, redes ou volumes do host.</p>
+
+      <h3>Artefatos criados e ajustes para Linux</h3>
+      <ul>
+        <li><code>DadosEngenharia.Server/Dockerfile</code> (multi-stage: <code>node:24-alpine</code> → <code>dotnet/sdk:10.0</code> → <code>dotnet/aspnet:10.0</code>, <b>334,3 MB</b>): inclui apenas runtime .NET + bundle Angular em <code>wwwroot/</code> (sem Node.js, sem SDK, sem <code>curl</code>/<code>wget</code>), usuário não-root <code>1654:1654</code>, <code>tzdata</code> + <code>TZ=America/Sao_Paulo</code>, volume compartilhado <code>/var/dados_engenharia</code> (<code>chmod 770</code>), volume privado <code>/var/dados_engenharia_chaves</code> (<code>chmod 700</code>) e healthcheck nativo via <code>dotnet DadosEngenharia.Server.dll --healthcheck http://127.0.0.1:8080/healthz</code>.</li>
+        <li><code>Scripts_ETL/Dockerfile</code> (multi-stage <code>python:3.13-slim</code>, <b>496,9 MB</b> compartilhados entre <code>coletor</code> e <code>etl</code>): virtualenv <code>/opt/venv</code> com Polars e NumPy, usuário não-root <code>1654:1654</code> alinhado à API, <code>tzdata</code> + <code>America/Sao_Paulo</code> e <code>STOPSIGNAL SIGTERM</code>.</li>
+        <li><code>compose.yaml</code>, <code>deploy/caddy/Caddyfile</code>, <code>.dockerignore</code> e <code>.env.docker.example</code>: 4 serviços independentes (<code>web</code>, <code>coletor</code>, <code>etl</code>, <code>caddy</code>); apenas <code>caddy</code> expõe portas em loopback; <code>coletor</code> e <code>etl</code> rodam com <code>network_mode: none</code>; <code>web</code> confia explicitamente apenas na sub-rede privada do Caddy (<code>ProxyReverso__RedesConfiaveis__0</code>) e carrega credenciais fora do Git com <code>env_file.format: raw</code> (preservando os <code>$</code> nos hashes PBKDF2).</li>
+        <li><code>DadosEngenharia.Server/Program.cs</code>: persistência das chaves de Data Protection em <code>Seguranca:PastaChavesDataProtection</code>, endpoint mínimo <code>GET /healthz</code> e modo CLI <code>--healthcheck</code>.</li>
+        <li><code>Scripts_ETL/heartbeat.py</code>, <code>coletor_dados.py</code> e <code>processar_dados_campo.py</code>: tratamento de <code>SIGTERM</code> com espera interrompível (<code>aguardar()</code>) removendo heartbeats limpos em <code>0,36 s</code> (coletor) e <code>0,51 s</code> (ETL), além de <code>fcntl.lockf(..., 1, 0, os.SEEK_SET)</code> explícito.</li>
+        <li><code>tests/teste_docker_linux.py</code> (permanente): orquestra e valida integralmente o stack isolado Linux, incluindo sessão real de 300 s, travas cross-container, coleta de <code>docker stats</code>/disco e limpeza exclusiva de <code>dadosengenharia_teste</code>.</li>
+      </ul>
+
+      <h3>Consumo real de recursos medido no Docker Linux</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Container</th>
+              <th class="num-col">Imagem</th>
+              <th class="num-col">RAM Repouso</th>
+              <th class="num-col">CPU Repouso</th>
+              <th class="num-col">PIDs Repouso</th>
+              <th class="num-col">RAM Carga (300 s)</th>
+              <th class="num-col">CPU Carga</th>
+              <th class="num-col">PIDs Carga</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>web</code> (.NET 10 + Angular)</td><td class="num-col">334,3 MB</td><td class="num-col">35,78 MiB</td><td class="num-col">1,58%</td><td class="num-col">36</td><td class="num-col">67,80 MiB</td><td class="num-col">0,29%</td><td class="num-col">34</td></tr>
+            <tr><td><code>coletor</code> (Python)</td><td class="num-col">496,9 MB*</td><td class="num-col">19,87 MiB</td><td class="num-col">0,08%</td><td class="num-col">16</td><td class="num-col">20,60 MiB</td><td class="num-col">0,12%</td><td class="num-col">16</td></tr>
+            <tr><td><code>etl</code> (Polars + NumPy)</td><td class="num-col">compart.*</td><td class="num-col">39,99 MiB</td><td class="num-col">0,08%</td><td class="num-col">19</td><td class="num-col">60,00 MiB</td><td class="num-col">22,31%</td><td class="num-col">71</td></tr>
+            <tr><td><code>caddy</code> (<code>caddy:2-alpine</code>)</td><td class="num-col">87,4 MB</td><td class="num-col">15,45 MiB</td><td class="num-col">6,65%</td><td class="num-col">16</td><td class="num-col">17,45 MiB</td><td class="num-col">0,00%</td><td class="num-col">39</td></tr>
+            <tr><td><b>Total (4 containers)</b></td><td class="num-col"><b>918,6 MB</b></td><td class="num-col"><b>111,09 MiB</b></td><td class="num-col">—</td><td class="num-col"><b>87</b></td><td class="num-col"><b>165,85 MiB</b></td><td class="num-col">—</td><td class="num-col"><b>160</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><small>Disco ao final da sessão completa de 300 s (450 leituras / 150 TXT processados): <code>dados_telemetria = 640 KB</code>; <code>dados_chaves = 8,0 KB</code> (<code>key-*.xml</code>).</small></p>
+
+      <h3>Revalidação completa da Etapa 6 (Docker Linux + regressão local)</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Verificação (pós-Etapa 6)</th>
+              <th>Resultado</th>
+              <th class="num-col">Duração / Evidência</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>python -u tests/teste_docker_linux.py</code> (4 containers <code>healthy</code>, UID 1654, <code>America/Sao_Paulo</code>, Caddy HTTPS + 308 + cookies <code>Secure/HttpOnly/Strict</code>, Visitante 403, Operador + CSRF, trava cross-container <code>.NET ↔ Python</code> → HTTP 409, timeout cross-container → <code>TimeoutError</code> em 1,01 s, Polars/NumPy/retenção 24h/quarentena, <code>stop</code> SIGTERM coletor 0,36 s / ETL 0,51 s / falha dupla + retomada automática, <b>sessão real 300 s</b> = 304,6 s · 450 registros · 49×200 + 1×304 · 0 erros, persistência de dados e sessão/Data Protection pós-restart)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">7 min 23 s (Exit 0)</td></tr>
+            <tr><td><code>dotnet build DadosEngenharia.Server -p:ApiOnly=true</code> (Debug / Release)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">7,31 s / 1,99 s (0 erros, 0 avisos)</td></tr>
+            <tr><td>7 suítes Python locais (<code>teste_seguranca.py</code> 23,64 s · <code>teste_enriquecimento.py</code> 2,44 s · <code>teste_https.py</code> 5,52 s · <code>teste_sincronizacao.py</code> 16,17 s · <code>teste_travamento.py</code> 38,22 s · <code>teste_concorrencia_parquet.py</code> 7,05 s · <code>teste_painel_otimizado.py</code> 3,70 s)</td><td><span class="badge st-ok">7 / 7 Aprovadas</span></td><td class="num-col">96,74 s total (Exit 0)</td></tr>
+            <tr><td><code>npx ng test --watch=false</code> (Vitest 5.1.2)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col"><b>26 / 26 testes</b> (28,20 s)</td></tr>
+            <tr><td><code>npx ng build --output-path &lt;scratch&gt;</code> + <code>npm audit</code></td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col"><b>0 warnings</b> (8,14 s) · <b>0 vulnerabilidades</b></td></tr>
+            <tr><td>Isolamento de containers externos e limpeza exclusiva de <code>dadosengenharia_teste</code></td><td><span class="badge st-ok">Verificado</span></td><td class="num-col">0 alterações em outros projetos · 0 volumes residuais de teste</td></tr>
+            <tr><td><code>git diff --check</code></td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">Exit 0 (0 erros de whitespace)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 19. EVIDÊNCIAS DA ETAPA 7 -->
+    <section id="s19">
+      <h2>19. Evidências da Etapa 7 — Testes Unitários .NET com xUnit (I-03)</h2>
+      <p>Criado o projeto <code>DadosEngenharia.Server.Tests</code> (xUnit 2.9.3 + <code>coverlet.collector</code> 6.0.4), integrado à solução <code>DadosEngenharia.slnx</code> e vinculado via <code>InternalsVisibleTo</code> sem refatorações invasivas ou alteração de contratos da API.</p>
+
+      <h3>Estrutura criada e cenários cobertos (39 testes)</h3>
+      <ul>
+        <li><code>DadosEngenharia.Server.Tests/Suporte/AmbienteTesteIsolado.cs</code>: <code>RelogioFalso : TimeProvider</code> (thread-safe, sem <code>Thread.Sleep</code>) e <code>PastaTesteIsolada : IDisposable</code> (pasta temporária única por teste).</li>
+        <li><code>MonitorSimulacaoTests.cs</code> (<b>13 casos</b>): início com ambos online (300 s), bloqueio de início com coletor/ETL/ambos offline, conclusão exata aos 300 s sem reinício automático + novo início explícito, início idempotente, limite exato de expiração de heartbeat (<code>10,000 s</code> online vs <code>10,001 s</code> offline), falhas individuais (coletor e ETL) com congelamento e retomada, falha simultânea + recuperação parcial mantendo pausa + preservação de frações de segundo (<code>ticks</code>), parada manual cancelando retomada, limpeza durante pausa (400 em execução, HTTP <code>409 Conflict</code> cross-process no Windows e Linux preservando <code>simulacao.restante</code>/Parquet/TXT, 200 cancelando retomada) e proteção contra relógio adiantado.</li>
+        <li><code>HashSenhaTests.cs</code> (<b>17 casos</b>): geração PBKDF2-HMAC-SHA512 ≥ 220.000 iterações com salts distintos, validação de entradas inválidas/malformadas/hash &lt; 220k/salt curto/chave curta, <code>EqualizarTempoVerificacao</code>, <code>ServicoAutenticacao</code> (perfis válidos, case-insensitive, fallback de exibição, rejeição de inválidos e duplicados, <code>sid</code> único), <code>ProvedorDadosSessaoCsrf</code> (anônimo, autenticado, cross-session e pós-logout) e <code>OpcoesAutenticacao</code>.</li>
+        <li><code>LimitadorTentativasLoginTests.cs</code> (<b>4 casos</b>): contagem e bloqueio com <code>SegundosRestantes</code>, expiração determinística via <code>RelogioFalso</code>, <code>LimparUsuario</code>, flood de 100 usuários longos respeitando <code>MaxEntradasLimitadorLogin=32</code> e preservando bloqueio por IP, e tentativas concorrentes em 16 tarefas paralelas (<code>Task.WhenAll</code>).</li>
+        <li><code>RepositorioParquetTests.cs</code> (<b>5 casos</b>): limites (15 últimos decrescentes, 30 gráfico crescentes), ordenação <code>pt-BR</code>, fallback, <code>ETag</code> 304, cache por versão, invalidação por publicação/remoção/<code>InvalidarCache()</code>, compatibilidade com Parquet legado de 7 colunas, preservação simultânea de <code>Valor = null</code> e <code>ValorReferencia = 0.0</code>, e 12 leituras paralelas concorrentes.</li>
+      </ul>
+
+      <h3>Cobertura de código medida (<code>coverlet.collector</code> · Cobertura)</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Classe / Componente</th>
+              <th class="num-col">Cobertura de Linhas</th>
+              <th class="num-col">Cobertura de Branches</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>MonitorSimulacao</code> (máquina de estados + <code>StatusSimulacao</code>)</td><td class="num-col"><b>100,0%</b></td><td class="num-col"><b>100,0%</b></td></tr>
+            <tr><td><code>HashSenha</code></td><td class="num-col"><b>100,0%</b></td><td class="num-col"><b>100,0%</b></td></tr>
+            <tr><td><code>ServicoAutenticacao</code></td><td class="num-col"><b>100,0%</b></td><td class="num-col"><b>95,8%</b></td></tr>
+            <tr><td><code>ProvedorDadosSessaoCsrf</code></td><td class="num-col"><b>100,0%</b></td><td class="num-col">58,3%</td></tr>
+            <tr><td><code>OpcoesAutenticacao</code> · <code>PerfisAcesso</code> · <code>ArmazenamentoDados</code></td><td class="num-col"><b>100,0%</b></td><td class="num-col"><b>100,0%</b> / 50,0%</td></tr>
+            <tr><td><code>LimitadorTentativasLogin</code></td><td class="num-col"><b>95,5%</b></td><td class="num-col"><b>80,6%</b></td></tr>
+            <tr><td><code>RepositorioParquet</code> (<code>ObterPainelAsync</code> / <code>ObterTodosRegistrosAsync</code> / <code>IndexarParquetAsync</code> / <code>ObterOuIndexarAsync</code>)</td><td class="num-col"><b>100% / 100% / 100% / 90,0%</b></td><td class="num-col"><b>100% / 100% / 74,3% / 93,8%</b></td></tr>
+            <tr><td><code>SimulacaoController</code> · <code>TravaDados</code></td><td class="num-col">61,3% · 72,7%</td><td class="num-col">83,3% · 50,0%</td></tr>
+            <tr><td>Total assembly <code>DadosEngenharia.Server</code> (inclui <code>Program.cs</code>, código gerado OpenAPI e controllers cobertos em integração Python)</td><td class="num-col">50,9%</td><td class="num-col">42,5%</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Revalidação completa da Etapa 7 (Windows + Docker Linux + regressão)</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Verificação (pós-Etapa 7)</th>
+              <th>Resultado</th>
+              <th class="num-col">Duração / Evidência</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>dotnet test DadosEngenharia.Server.Tests</code> — Windows (Debug e Release + cobertura)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col"><b>39 / 39</b> (3 s · 0 avisos, 0 erros)</td></tr>
+            <tr><td><code>dotnet test DadosEngenharia.Server.Tests</code> — Docker Linux (<code>mcr.microsoft.com/dotnet/sdk:10.0</code>, incl. HTTP 409 POSIX cross-process)</td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col"><b>39 / 39</b> (5 s · 0 avisos, 0 erros)</td></tr>
+            <tr><td>7 suítes Python locais (<code>teste_seguranca</code> 23,50 s · <code>teste_enriquecimento</code> 2,28 s · <code>teste_https</code> 4,82 s · <code>teste_sincronizacao</code> 14,67 s · <code>teste_travamento</code> 37,16 s · <code>teste_concorrencia_parquet</code> 5,43 s · <code>teste_painel_otimizado</code> 2,97 s)</td><td><span class="badge st-ok">7 / 7 Aprovadas</span></td><td class="num-col">90,83 s total (Exit 0)</td></tr>
+            <tr><td><code>npx ng test --watch=false</code> + <code>npx ng build</code> + <code>npm audit</code></td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col"><b>26 / 26 testes</b> (34,56 s) · <b>0 warnings</b> · <b>0 vulnerabilidades</b></td></tr>
+            <tr><td><code>git diff --check</code></td><td><span class="badge st-ok">Aprovado</span></td><td class="num-col">Exit 0 (0 erros de whitespace)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 20. EVIDÊNCIAS DAS ETAPAS 9 E 9.1 -->
+    <section id="s20">
+      <h2>20. Evidências das Etapas 9 e 9.1 — Auditoria e Preparação para Publicação Pública</h2>
+      <p>Conduzida auditoria completa (histórico Git, segredos, configurações, dependências, documentação e links) e aplicada higienização para publicação em repositório público no GitHub com duas branches permanentes (<code>main</code> e <code>develop</code>), sem reescrever histórico, sem criar <code>LICENSE</code> antecipadamente e sem criar workflows ainda.</p>
+      <ul>
+        <li><b>Documentação pública e segurança:</b> criados <code>README.md</code> (com fluxogramas Mermaid, benchmark 129.600 linhas, resultados reais e 3 capturas reais em <code>Docs/Manual/assets/capturas/</code>), <code>SECURITY.md</code> e <code>.gitleaksignore</code> (restrito aos 2 falsos positivos individualmente confirmados).</li>
+        <li><b>Higienização e HTMLs corrigidos:</b> removidos detalhes operacionais de outro projeto, notas de créditos/faturamento e caminhos absolutos locais dos manuais públicos; corrigidos <code>03-GitHub-Actions.html</code>, <code>Etapas-Desenvolvimento.html</code> e <code>Docs/Guia.html</code> (1 único <code>&lt;!doctype html&gt;</code> válido, preservando todos os fluxogramas SVG coloridos com caixas, setas e losango Quality Gate).</li>
+        <li><b>Configuração e dependências:</b> <code>Scripts_ETL/requirements.txt</code> fixado em <code>polars==2.2.0</code> e <code>numpy==2.5.5</code> (<code>pip-audit</code> com 0 vulnerabilidades); <code>cli.analytics: false</code> em <code>angular.json</code>; <code>DadosEngenharia.client/README.md</code> atualizado; <code>.gitignore</code> e <code>.dockerignore</code> reforçados (incluindo <code>.agents/</code>, <code>TestResults/</code>, <code>coverage/</code>, <code>.pytest_cache/</code>).</li>
+      </ul>
+    </section>
+
+    <footer>
+      <a href="index.html">← Central de manuais</a>
+      <span>Auditoria técnica + Etapas 1 a 9.1 · 24 dez 2026 · Sem commit, push ou deploy</span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

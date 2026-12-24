@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Documentação Técnica v5 — Arquitetura ETL (.txt -> .parquet)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --extract: #0369a1;
+      --extract-bg: #e0f2fe;
+      --transform: #b45309;
+      --transform-bg: #fef3c7;
+      --load: #15803d;
+      --load-bg: #dcfce7;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--primary);
+      border-radius: 10px;
+      padding: 1.75rem 2rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    header h1 {
+      font-size: 1.65rem;
+      color: #0f172a;
+      margin-bottom: 0.4rem;
+    }
+    header p {
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.75rem 2rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    h2 {
+      font-size: 1.25rem;
+      color: #0f172a;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h3 {
+      font-size: 1.05rem;
+      color: #1e293b;
+      margin: 1.2rem 0 0.45rem;
+    }
+    p {
+      margin-bottom: 0.85rem;
+    }
+    .highlight-box {
+      background: var(--primary-soft);
+      border-left: 4px solid var(--primary);
+      padding: 1rem 1.25rem;
+      border-radius: 6px;
+      margin: 1rem 0;
+    }
+    .flow-diagram {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin: 1.25rem 0;
+    }
+    .step-box {
+      flex: 1 1 200px;
+      border-radius: 8px;
+      padding: 1rem;
+      border: 1px solid var(--border);
+    }
+    .step-extract {
+      background: var(--extract-bg);
+      border-color: #bae6fd;
+    }
+    .step-extract .badge {
+      background: var(--extract);
+    }
+    .step-transform {
+      background: var(--transform-bg);
+      border-color: #fde68a;
+    }
+    .step-transform .badge {
+      background: var(--transform);
+    }
+    .step-load {
+      background: var(--load-bg);
+      border-color: #bbf7d0;
+    }
+    .step-load .badge {
+      background: var(--load);
+    }
+    .step-consume {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+    .step-consume .badge {
+      background: #334155;
+    }
+    .badge {
+      display: inline-block;
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+      margin-bottom: 0.45rem;
+    }
+    .step-box p {
+      font-size: 0.9rem;
+      margin-bottom: 0;
+      color: #1e293b;
+    }
+    .arrow {
+      font-weight: bold;
+      color: var(--muted);
+      font-size: 1.25rem;
+    }
+    .svg-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin: 1rem 0;
+    }
+    svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.93rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.75rem 0.9rem;
+      border: 1px solid var(--border);
+    }
+    th {
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 600;
+    }
+    ul, ol {
+      padding-left: 1.35rem;
+      margin-bottom: 0.85rem;
+    }
+    li {
+      margin-bottom: 0.45rem;
+    }
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 0.65rem 1rem;
+      border-radius: 8px 8px 0 0;
+      font-size: 0.88rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      margin-top: 0.75rem;
+    }
+    .copy-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 5px;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .copy-btn:hover {
+      background: #475569;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 1.15rem;
+      border-radius: 0 0 8px 8px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      margin-bottom: 1rem;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 1rem;
+    }
+    @media (max-width: 720px) {
+      .arrow {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Arquitetura Completa de Ingestão: ETL (.txt &rarr; .parquet)</h1>
+      <p>Guia consolidado (v5) da solução <strong>DadosEngenharia</strong>: estrutura de diretórios, simulação de medidores, retenção deslizante de 24h com Polars e gravação atômica para o backend C#.</p>
+      <div class="highlight-box" style="margin-top:0.85rem;margin-bottom:0">
+        <strong>Documento histórico (v5 inicial):</strong> os trechos de código abaixo registram o desenho anterior à introdução de <code>sensores.json</code>, enriquecimento Polars + NumPy, travas independentes, quarentena e retomada automática. Para a documentação vigente, consulte <a href="Manual/01-Arquitetura.html">01 · Arquitetura</a> e <a href="Manual/05-Simulacao-Sensores.html">05 · Simulação dos sensores</a>.
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>1. Conceito Arquitetural: ETL vs. ELT</h2>
+      <p>O pipeline construído em Python caracteriza um <strong>ETL (Extract, Transform, Load)</strong> tradicional. O fator determinante não é qual aplicação consome os dados no final, mas sim <strong>quando a limpeza, filtragem temporal, deduplicação e tipagem acontecem</strong> antes da gravação no destino.</p>
+
+      <div class="highlight-box">
+        <strong>Papel do Visual Studio (<code>DadosEngenharia.Server</code>):</strong><br>
+        Quando o backend C# lê o arquivo <code>dados_campo.parquet</code>, <strong>todo o ciclo de ETL já foi finalizado</strong>. A aplicação web atua exclusivamente na camada de <strong>consumo</strong>, lendo uma base leve (últimas 24h), ordenada e com tipos garantidos.
+      </div>
+
+      <div class="flow-diagram">
+        <div class="step-box step-extract">
+          <span class="badge">1. Extract</span>
+          <p>Lê os <code>.txt</code> novos em <code>Dados/entrada/</code> e carrega o histórico do <code>.parquet</code>.</p>
+        </div>
+        <div class="arrow">&rarr;</div>
+        <div class="step-box step-transform">
+          <span class="badge">2. Transform</span>
+          <p>O Polars associa cada par de equipamento e sensor à base do catálogo. O NumPy calcula <code>DesvioReferencia = Valor − ValorReferencia</code>. Consulte a <a href="Manual/05-Simulacao-Sensores.html#enriquecimento">transformação atual</a>.</p>
+          <p>Aplica retenção de <strong>24h</strong>, tipa colunas com <strong>Polars</strong>, remove duplicatas e gera o <code>Id</code>.</p>
+        </div>
+        <div class="arrow">&rarr;</div>
+        <div class="step-box step-load">
+          <span class="badge">3. Load</span>
+          <p>Grava atomicamente o <code>.parquet</code> e move os <code>.txt</code> para <code>processados/</code>.</p>
+        </div>
+        <div class="arrow">&rarr;</div>
+        <div class="step-box step-consume">
+          <span class="badge">4. Consumo Web</span>
+          <p>O <code>DadosEngenharia.Server</code> consulta o Parquet pronto para APIs e telas.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Estrutura de Pastas da Solução</h2>
+      <p>Organizando <code>scripts_etl</code> e <code>DadosEngenharia.Server</code> como pastas irmãs na raiz da solução, os caminhos relativos funcionam automaticamente. <strong>Não é necessário criar manualmente</strong> as pastas <code>Dados</code>, <code>entrada</code> ou <code>processados</code> — ambos os scripts Python criam toda a hierarquia automaticamente na primeira execução via <code>os.makedirs(..., exist_ok=True)</code>.</p>
+
+      <div class="code-header">
+        <span>Árvore de Diretórios da Solução</span>
+        <button class="copy-btn" onclick="copiarElemento('bloco-tree', this)">Copiar Estrutura</button>
+      </div>
+      <pre><code id="bloco-tree">DadosEngenharia/                        &lt;-- Pasta raiz do repositório / solução
+│
+├── DadosEngenharia.sln                 &lt;-- Arquivo da solução do Visual Studio
+├── .gitignore                          &lt;-- Ignorar dados dinâmicos e .venv
+│
+├── docs/                               &lt;-- Documentação técnica (este arquivo HTML)
+│   └── fluxo-etl-dados-campo-v5.html
+│
+├── scripts_etl/                        &lt;-- Scripts Python (um nível abaixo da raiz)
+│   ├── .venv/                          &lt;-- Ambiente virtual Python (polars, numpy)
+│   ├── simular_medidores_txt.py        &lt;-- Simula os medidores gravando .txt
+│   └── processar_dados_campo.py        &lt;-- Pipeline ETL (.txt -&gt; .parquet com retenção 24h)
+│
+├── DadosEngenharia.Server/             &lt;-- Projeto Backend ASP.NET Core (.NET)
+│   ├── Dados/                          &lt;-- Criada automaticamente pelos scripts
+│   │   ├── entrada/                    &lt;-- Chegam os .txt novos dos medidores
+│   │   ├── processados/                &lt;-- Vão os .txt já lidos (backup histórico)
+│   │   └── dados_campo.parquet         &lt;-- Janela rápida das últimas 24h para o C#
+│   │
+│   ├── Controllers/
+│   ├── Models/
+│   └── Program.cs
+│
+└── DadosEngenharia.Client/             &lt;-- Projeto Frontend (se houver)</code></pre>
+
+      <h3>Configuração Recomendada do <code>.gitignore</code></h3>
+      <p>Evita que arquivos dinâmicos gerados a cada 5 segundos sujem o histórico do repositório Git:</p>
+      <div class="code-header">
+        <span>.gitignore</span>
+        <button class="copy-btn" onclick="copiarElemento('bloco-git', this)">Copiar .gitignore</button>
+      </div>
+      <pre><code id="bloco-git"># Python
+scripts_etl/.venv/
+__pycache__/
+
+# Ignora todos os dados gerados dinamicamente pelo ETL
+DadosEngenharia.Server/Dados/**/*
+
+# Mantém a estrutura das pastas vazias no Git (opcional, crie arquivos .gitkeep vazios)
+!DadosEngenharia.Server/Dados/entrada/.gitkeep
+!DadosEngenharia.Server/Dados/processados/.gitkeep</code></pre>
+    </section>
+
+    <section class="card">
+      <h2>3. Arquitetura de Gravação Atômica e Retenção Deslizante (24h)</h2>
+      <p>Para garantir máxima performance e zero bloqueios de arquivo entre Python e C#, o pipeline combina duas técnicas:</p>
+      <ul>
+        <li><strong>Janela deslizante de 24 horas (<code>timedelta(hours=24)</code>):</strong> O Polars descarta registros mais antigos que 24h a cada ciclo. Com leituras a cada 5 segundos, o arquivo estabiliza em torno de <strong>~51.840 linhas (&lt; 1 MB)</strong>, impedindo que o arquivo cresça infinitamente. Os dados históricos continuam salvos nos arquivos originais dentro de <code>Dados/processados/</code>.</li>
+        <li><strong>Gravação atômica (<code>.tmp.parquet</code> &rarr; <code>os.replace</code>):</strong> O Python escreve os bytes no arquivo temporário e só troca a referência do arquivo oficial em menos de 1 milissegundo, evitando que o <code>DadosEngenharia.Server</code> leia arquivos pela metade ou receba <code>IOException</code>.</li>
+      </ul>
+
+      <div class="svg-wrapper">
+        <svg viewBox="0 0 880 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama da Gravação Atômica entre Python e C#">
+          <defs>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+            </marker>
+            <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+            </marker>
+            <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#6d28d9"/>
+            </marker>
+          </defs>
+
+          <rect x="15" y="15" width="230" height="320" rx="10" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+          <text x="130" y="42" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#1e3a8a">PRODUTOR (ETL Python)</text>
+
+          <rect x="275" y="15" width="330" height="320" rx="10" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5"/>
+          <text x="440" y="42" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#14532d">SISTEMA DE ARQUIVOS (Pasta Dados)</text>
+
+          <rect x="635" y="15" width="230" height="320" rx="10" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1.5"/>
+          <text x="750" y="42" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#4c1d95">CONSUMIDOR (Backend C#)</text>
+
+          <rect x="35" y="70" width="190" height="75" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="130" y="94" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#1d4ed8">Passo 1: Gravação Lenta</text>
+          <text x="130" y="113" text-anchor="middle" font-family="monospace" font-size="11" fill="#334155">write_parquet(arquivo_tmp)</text>
+          <text x="130" y="131" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#64748b">Escreve janela de 24h no tmp</text>
+
+          <rect x="305" y="70" width="270" height="75" rx="8" fill="#fefce8" stroke="#eab308" stroke-width="1.5" stroke-dasharray="5,3"/>
+          <text x="440" y="94" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#854d0e">dados_campo.tmp.parquet</text>
+          <text x="440" y="113" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#713f12">Área de preparação (Staging em disco)</text>
+          <text x="440" y="131" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#713f12">O C# ignora completamente este arquivo</text>
+
+          <line x1="225" y1="107" x2="297" y2="107" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+          <rect x="35" y="205" width="190" height="80" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+          <text x="130" y="229" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#15803d">Passo 2: Troca Atômica</text>
+          <text x="130" y="248" text-anchor="middle" font-family="monospace" font-size="11" fill="#334155">os.replace(tmp, arquivo)</text>
+          <text x="130" y="266" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#64748b">Renomeia ponteiro em &lt; 1ms</text>
+
+          <path d="M 440 145 L 440 197" stroke="#15803d" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+          <rect x="355" y="157" width="170" height="24" rx="4" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+          <text x="440" y="173" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#166534">Substituição Instantânea</text>
+
+          <line x1="225" y1="245" x2="297" y2="245" stroke="#15803d" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+          <rect x="305" y="205" width="270" height="80" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="2"/>
+          <text x="440" y="229" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#14532d">dados_campo.parquet</text>
+          <text x="440" y="248" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#166534">Arquivo Oficial (Últimas 24h íntegras)</text>
+          <text x="440" y="266" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#475569">Tamanho controlado (&lt; 1 MB)</text>
+
+          <rect x="655" y="135" width="190" height="120" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="750" y="160" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#5b21b6">DadosEngenharia.Server</text>
+          <text x="750" y="180" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#334155">Leitura simultânea segura</text>
+          <text x="750" y="198" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#334155">&bull; Sem arquivo pela metade</text>
+          <text x="750" y="215" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#334155">&bull; Baixa latência de leitura</text>
+          <text x="750" y="232" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#334155">&bull; Zero bloqueio de escrita</text>
+
+          <line x1="655" y1="225" x2="583" y2="235" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-purple)"/>
+          <text x="615" y="215" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold" fill="#5b21b6">Lê</text>
+        </svg>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. Scripts Prontos para Execução</h2>
+      <p>Para testar o ambiente completo localmente, execute os dois scripts abaixo em terminais separados dentro da pasta <code>scripts_etl/</code>.</p>
+
+      <h3>A. Exemplo de Conteúdo Gerado em <code>Dados/entrada/*.txt</code></h3>
+      <div class="code-header">
+        <span>medidores_20261211_090800.txt</span>
+        <button class="copy-btn" onclick="copiarElemento('bloco-txt', this)">Copiar Exemplo .txt</button>
+      </div>
+      <pre><code id="bloco-txt">DataHora;Equipamento;Sensor;Grandeza;Unidade;Valor
+2026-12-11 09:08:00;Forno 01;Termopar Superior (TT-01);Temperatura;°C;1468.45
+2026-12-11 09:08:00;Forno 01;Manômetro Câmara (PT-01);Pressão;bar;1.48
+2026-12-11 09:08:00;Forno 02;Termopar Porta (TT-02);Temperatura;°C;1427.10
+2026-12-11 09:08:05;Compressor Principal;Medidor Vazão (FT-01);Vazão;m³/h;129.30
+2026-12-11 09:08:05;Linha de Envase;Analisador Energia (ET-01);Potência;kW;368.90
+2026-12-11 09:08:05;Forno 01;Termopar Superior (TT-01);Temperatura;°C;1468.45</code></pre>
+
+      <h3>B. Script 1 — Simulador de Medidores (<code>simular_medidores_txt.py</code>)</h3>
+      <p>Gera arquivos <code>.txt</code> a cada 5 segundos na pasta <code>Dados/entrada/</code> usando ondas senoidais (NumPy) e simulando 30% de chance de linhas duplicadas:</p>
+      <div class="code-header">
+        <span>scripts_etl/simular_medidores_txt.py</span>
+        <button class="copy-btn" onclick="copiarElemento('bloco-sim', this)">Copiar Simulador</button>
+      </div>
+      <pre><code id="bloco-sim">import os
+import time
+import random
+from datetime import datetime
+import numpy as np
+
+# Aponta para a pasta Dados/entrada dentro de DadosEngenharia.Server
+# (Cria automaticamente Dados/ e Dados/entrada/ se não existirem)
+pasta_script = os.path.dirname(os.path.abspath(__file__))
+pasta_entrada = os.path.abspath(
+    os.path.join(pasta_script, &quot;..&quot;, &quot;DadosEngenharia.Server&quot;, &quot;Dados&quot;, &quot;entrada&quot;)
+)
+os.makedirs(pasta_entrada, exist_ok=True)
+
+# Catálogo de sensores industriais
+catalogo_sensores = [
+    (&quot;Forno 01&quot;, &quot;Termopar Superior (TT-01)&quot;, &quot;Temperatura&quot;, &quot;°C&quot;, 1465.0, 35.0, 1.8),
+    (&quot;Forno 01&quot;, &quot;Manômetro Câmara (PT-01)&quot;, &quot;Pressão&quot;, &quot;bar&quot;, 1.45, 0.25, 0.03),
+    (&quot;Forno 02&quot;, &quot;Termopar Porta (TT-02)&quot;, &quot;Temperatura&quot;, &quot;°C&quot;, 1425.0, 30.0, 1.5),
+    (&quot;Compressor Principal&quot;, &quot;Medidor Vazão (FT-01)&quot;, &quot;Vazão&quot;, &quot;m³/h&quot;, 128.0, 12.0, 0.9),
+    (&quot;Linha de Envase&quot;, &quot;Analisador Energia (ET-01)&quot;, &quot;Potência&quot;, &quot;kW&quot;, 365.0, 35.0, 2.5),
+]
+
+passo = 0
+
+def gerar_arquivo_txt():
+    global passo
+    passo += 1
+
+    agora = datetime.now().replace(microsecond=0)
+    timestamp_arquivo = agora.strftime(&quot;%Y%m%d_%H%M%S&quot;)
+    data_hora_str = agora.strftime(&quot;%Y-%m-%d %H:%M:%S&quot;)
+
+    amostras = random.sample(catalogo_sensores, k=3)
+    angulo = passo * 0.35
+
+    linhas_csv = [&quot;DataHora;Equipamento;Sensor;Grandeza;Unidade;Valor&quot;]
+
+    for equipamento, sensor, grandeza, unidade, base, amplitude, ruido in amostras:
+        valor_curva = base + amplitude * np.sin(angulo) + np.random.normal(0, ruido)
+        valor_formatado = round(float(valor_curva), 2)
+        linhas_csv.append(
+            f&quot;{data_hora_str};{equipamento};{sensor};{grandeza};{unidade};{valor_formatado}&quot;
+        )
+
+    # Simula 30% de chance de falha de rede/buffer enviando linhas duplicadas
+    if random.random() &lt; 0.3 and len(linhas_csv) &gt; 2:
+        linhas_csv.append(linhas_csv[1])
+        linhas_csv.append(linhas_csv[2])
+
+    nome_final = f&quot;medidores_{timestamp_arquivo}.txt&quot;
+    caminho_final = os.path.join(pasta_entrada, nome_final)
+    caminho_tmp = os.path.join(pasta_entrada, f&quot;{nome_final}.tmp&quot;)
+
+    # Grava no .tmp e renomeia para .txt para simular fechamento atômico do equipamento
+    with open(caminho_tmp, &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+        f.write(&quot;\n&quot;.join(linhas_csv) + &quot;\n&quot;)
+
+    os.replace(caminho_tmp, caminho_final)
+    print(f&quot;[{data_hora_str}] Gerado: {nome_final} ({len(linhas_csv) - 1} registros)&quot;)
+
+if __name__ == &quot;__main__&quot;:
+    print(f&quot;Simulador de medidores (.txt) gravando em: {pasta_entrada}&quot;)
+    print(&quot;Pressione Ctrl + C para parar...&quot;)
+    while True:
+        try:
+            gerar_arquivo_txt()
+            time.sleep(5)
+        except KeyboardInterrupt:
+            print(&quot;\nSimulador de medidores encerrado.&quot;)
+            break</code></pre>
+
+      <h3>C. Script 2 — Processador ETL com Retenção de 24h (<code>processar_dados_campo.py</code>)</h3>
+      <p>Monitora a pasta <code>Dados/entrada/</code>, ignora arquivos modificados nos últimos 2 segundos, filtra apenas as últimas <code>HORAS_RETENCAO = 24</code>, remove duplicatas, atualiza <code>dados_campo.parquet</code> atomicamente e arquiva os <code>.txt</code> lidos em <code>Dados/processados/</code>:</p>
+      <div class="code-header">
+        <span>scripts_etl/processar_dados_campo.py</span>
+        <button class="copy-btn" onclick="copiarElemento('bloco-etl', this)">Copiar Script ETL</button>
+      </div>
+      <pre><code id="bloco-etl">import os
+import time
+import glob
+import shutil
+from datetime import datetime, timedelta
+import polars as pl
+
+# Caminhos integrados com o projeto DadosEngenharia.Server
+# (Cria automaticamente Dados/, Dados/entrada/ e Dados/processados/ se não existirem)
+pasta_script = os.path.dirname(os.path.abspath(__file__))
+pasta_dados = os.path.abspath(os.path.join(pasta_script, &quot;..&quot;, &quot;DadosEngenharia.Server&quot;, &quot;Dados&quot;))
+
+pasta_entrada = os.path.join(pasta_dados, &quot;entrada&quot;)
+pasta_processados = os.path.join(pasta_dados, &quot;processados&quot;)
+os.makedirs(pasta_entrada, exist_ok=True)
+os.makedirs(pasta_processados, exist_ok=True)
+
+arquivo = os.path.join(pasta_dados, &quot;dados_campo.parquet&quot;)
+arquivo_tmp = os.path.join(pasta_dados, &quot;dados_campo.tmp.parquet&quot;)
+
+# Janela de retenção no Parquet (mantém o arquivo leve e rápido para o C#)
+HORAS_RETENCAO = 24
+
+def processar_ciclo():
+    # =========================================================================
+    # 1. EXTRACT (Extração de .txt reais + Histórico)
+    # =========================================================================
+    if os.path.exists(arquivo):
+        df_atual = pl.read_parquet(arquivo).drop(&quot;Id&quot;)
+    else:
+        df_atual = pl.DataFrame()
+
+    # Busca apenas arquivos .txt que não foram modificados nos últimos 2s
+    # (evita ler arquivo enquanto o medidor ainda está gravando no disco)
+    agora_ts = time.time()
+    arquivos_prontos = [
+        f for f in glob.glob(os.path.join(pasta_entrada, &quot;*.txt&quot;))
+        if (agora_ts - os.path.getmtime(f)) &gt; 2.0
+    ]
+
+    if not arquivos_prontos:
+        return  # Nenhum arquivo novo pronto neste ciclo
+
+    lista_dfs = []
+    for caminho_txt in arquivos_prontos:
+        df_temp = pl.read_csv(
+            caminho_txt,
+            separator=&quot;;&quot;,
+            has_header=True,
+            ignore_errors=True
+        )
+        lista_dfs.append(df_temp)
+
+    df_novos_brutos = pl.concat(lista_dfs) if lista_dfs else pl.DataFrame()
+
+    if df_novos_brutos.is_empty():
+        return
+
+    # =========================================================================
+    # 2. TRANSFORM (Limpeza, Tipagem, Retenção 24h e Deduplicação com Polars)
+    # =========================================================================
+    # Padroniza tipos e converte string de DataHora para Datetime(&quot;ms&quot;) esperado pelo C#
+    df_novos = df_novos_brutos.with_columns([
+        pl.col(&quot;DataHora&quot;).str.to_datetime(&quot;%Y-%m-%d %H:%M:%S&quot;).cast(pl.Datetime(&quot;ms&quot;)),
+        pl.col(&quot;Equipamento&quot;).cast(pl.String),
+        pl.col(&quot;Sensor&quot;).cast(pl.String),
+        pl.col(&quot;Grandeza&quot;).cast(pl.String),
+        pl.col(&quot;Unidade&quot;).cast(pl.String),
+        pl.col(&quot;Valor&quot;).cast(pl.Float64),
+    ])
+
+    df_combinado = pl.concat([df_atual, df_novos]) if not df_atual.is_empty() else df_novos
+    antes = df_combinado.height
+
+    # Define o corte temporal (mantém apenas as últimas 24 horas)
+    limite_retencao = datetime.now() - timedelta(hours=HORAS_RETENCAO)
+
+    # Filtra janela de 24h, remove duplicatas, ordena e recria Id sequencial
+    df_combinado = (
+        df_combinado
+        .filter(pl.col(&quot;DataHora&quot;) &gt;= limite_retencao)
+        .unique(subset=[&quot;DataHora&quot;, &quot;Equipamento&quot;, &quot;Sensor&quot;], keep=&quot;first&quot;)
+        .sort([&quot;DataHora&quot;, &quot;Equipamento&quot;, &quot;Sensor&quot;])
+        .with_row_index(name=&quot;Id&quot;, offset=1)
+        .with_columns(pl.col(&quot;Id&quot;).cast(pl.Int64))
+    )
+
+    depois = df_combinado.height
+
+    # =========================================================================
+    # 3. LOAD (Gravação Atômica + Arquivamento Seguro)
+    # =========================================================================
+    df_combinado.write_parquet(arquivo_tmp)
+    os.replace(arquivo_tmp, arquivo)
+
+    # Só move os .txt para &#x27;processados&#x27; APÓS garantir a gravação do .parquet
+    for caminho_txt in arquivos_prontos:
+        nome_arquivo = os.path.basename(caminho_txt)
+        destino = os.path.join(pasta_processados, nome_arquivo)
+        shutil.move(caminho_txt, destino)
+
+    agora_str = datetime.now().strftime(&quot;%Y-%m-%d %H:%M:%S&quot;)
+    print(f&quot;[{agora_str}] Lidos: {len(arquivos_prontos)} arq | Novos: {df_novos.height} | Descartados (dup/expirados): {antes - depois} | Ativos (24h): {depois}&quot;)
+
+if __name__ == &quot;__main__&quot;:
+    print(f&quot;Monitorando arquivos .txt em: {pasta_entrada}&quot;)
+    print(f&quot;Janela de retenção ativa: últimas {HORAS_RETENCAO} horas&quot;)
+    print(&quot;Pressione Ctrl + C para encerrar...&quot;)
+    while True:
+        try:
+            processar_ciclo()
+            time.sleep(5)
+        except KeyboardInterrupt:
+            print(&quot;\nMonitoramento encerrado.&quot;)
+            break</code></pre>
+    </section>
+
+    <section class="card">
+      <h2>5. Passo a Passo para Testar Localmente</h2>
+      <ol>
+        <li><strong>Terminal 1 (Produtor de Campo):</strong> Acesse <code>scripts_etl/</code> e execute <code>python simular_medidores_txt.py</code>. As pastas <code>Dados/entrada/</code> serão criadas automaticamente e receberão um arquivo <code>.txt</code> a cada 5 segundos.</li>
+        <li><strong>Terminal 2 (Consumidor ETL):</strong> Em outro terminal na pasta <code>scripts_etl/</code>, execute <code>python processar_dados_campo.py</code>. Ele criará <code>Dados/processados/</code>, manterá a janela deslizante de 24h em <code>Dados/dados_campo.parquet</code> e arquivará os <code>.txt</code> já lidos.</li>
+        <li><strong>Visual Studio (<code>DadosEngenharia.Server</code>):</strong> Execute o projeto web para ler <code>Dados/dados_campo.parquet</code> em tempo real sem risco de bloqueio de arquivo ou crescimento descontrolado em disco.</li>
+      </ol>
+    </section>
+
+    <footer>
+      Documentação técnica (v5) — Solução <strong>DadosEngenharia</strong>.
+    </footer>
+  </div>
+
+  <script>
+    function copiarElemento(elementId, btn) {
+      const texto = document.getElementById(elementId).innerText;
+      navigator.clipboard.writeText(texto).then(() => {
+        const textoOriginal = btn.textContent;
+        btn.textContent = 'Copiado!';
+        setTimeout(() => { btn.textContent = textoOriginal; }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>

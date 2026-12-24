@@ -1,0 +1,16 @@
+{
+	admin off
+}
+
+{$DADOS_CADDY_SITE:localhost, 127.0.0.1} {
+	tls {$DADOS_CADDY_TLS:internal}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	reverse_proxy web:8080
+}

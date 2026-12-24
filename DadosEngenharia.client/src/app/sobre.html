@@ -1,0 +1,97 @@
+<article>
+  <div class="intro">
+    <div>
+      <small>Telemetria industrial</small>
+      <h1>Sobre o DadosEngenharia</h1>
+      <p>Como uma leitura de temperatura chega ao gráfico? O DadosEngenharia simula sensores industriais
+        para mostrar como coletar, tratar e consultar medições, inclusive quando um serviço falha.</p>
+      <div class="links">
+        <a href="/api/simulacao/status" target="_blank" rel="noopener noreferrer" title="Endpoint autenticado (retorna HTTP 401 sem sessão ativa)">
+          Status da API <svg lucideArrowUpRight aria-hidden="true"></svg>
+        </a>
+        @if (mostrarScalar) {
+          <a href="/scalar/v1" target="_blank" rel="noopener noreferrer">
+            Scalar · Documentação da API <svg lucideArrowUpRight aria-hidden="true"></svg>
+          </a>
+        }
+      </div>
+    </div>
+    <aside aria-labelledby="autor">
+      <div class="perfil">
+        <img src="weiderson-perfil.webp" width="80" height="80" alt="Weiderson Mendes Queiroz">
+        <div><small>Autor</small><h2 id="autor">Weiderson Mendes Queiroz</h2>
+          <strong>Analista Desenvolvedor Full Stack .NET</strong>
+        </div>
+      </div>
+      <p>Desenvolvo aplicações web, APIs e integrações, com experiência em projetos para a indústria,
+        o setor de energia e o setor público.</p>
+      <div class="links">
+        <a href="https://github.com/Weiderson" target="_blank" rel="noopener noreferrer">GitHub <svg lucideArrowUpRight aria-hidden="true"></svg></a>
+        <a href="https://www.linkedin.com/in/weiderson/" target="_blank" rel="noopener noreferrer">LinkedIn <svg lucideArrowUpRight aria-hidden="true"></svg></a>
+      </div>
+    </aside>
+  </div>
+
+  <section aria-labelledby="dados">
+    <h2 id="dados"><svg lucideWorkflow aria-hidden="true"></svg>Do sensor ao painel</h2>
+    <p>A cada dois segundos de simulação, o coletor escolhe três sensores e gera uma leitura para cada um.</p>
+    <figure>
+      <figcaption>01 · Fluxo das medições</figcaption>
+      <ol class="fluxo">
+        <li><b>sensores.json</b>Parâmetros dos sensores</li>
+        <li><b>Coletor Python</b>Simulação com NumPy</li>
+        <li class="arquivo"><b>Arquivos TXT</b>Pasta de entrada</li>
+        <li><b>ETL Python</b>Polars + NumPy</li>
+        <li class="arquivo"><b>Parquet</b>Valor, referência e desvio</li>
+        <li><b>API .NET</b>Consulta em JSON</li>
+        <li><b>Angular</b>Gráficos com Chart.js</li>
+      </ol>
+    </figure>
+    <h3>Como o ETL calcula o desvio</h3>
+    <p>O Polars associa cada medição ao par equipamento e sensor em <code>sensores.json</code>.
+      Com a mesma unidade, o campo <code>base</code> fornece o <code>ValorReferencia</code>.
+      O NumPy calcula <code>DesvioReferencia = Valor − ValorReferencia</code>.</p>
+    <p>Por exemplo, se o termopar TT-01 do Forno 01 medir 1.467,5 °C, o desvio em relação à base de
+      1.465 °C será +2,5 °C. Sem uma referência válida, os dois campos ficam nulos.
+      A API e o gráfico continuam usando a medição original.</p>
+    <p>O ETL mantém 24 horas de medições e remove duplicatas por horário, equipamento e sensor. Primeiro publica o Parquet completo,
+      depois arquiva os TXT processados. O painel mostra as últimas 30 leituras da série selecionada.</p>
+  </section>
+
+  <section aria-labelledby="sinais">
+    <h2 id="sinais"><svg lucideActivity aria-hidden="true"></svg>Como a simulação se recupera</h2>
+    <p>Dois sinais de vida independentes, os <em>heartbeats</em>, permitem distinguir uma falha de coleta
+      de uma falha de processamento. O ETL renova seu sinal ao concluir cada ciclo, mesmo sem novos TXT.</p>
+    <figure>
+      <figcaption>02 · Monitoramento de uma sessão em andamento</figcaption>
+      <div class="ramo entrada">
+        <div><b>Coletor Python</b><code>coletor.online</code></div>
+        <div><b>ETL / Polars</b><code>processador.online</code></div>
+      </div>
+      <div class="decisao"><b>Monitor da API .NET</b>Os dois sinais têm até 10 segundos?</div>
+      <div class="ramo saida">
+        <div><b>Sim · Em execução</b><code>simulacao.ativa</code>Coleta e contagem regressiva</div>
+        <div><b>Não · Pausada por falha</b><code>simulacao.restante</code>Tempo restante preservado em ticks</div>
+      </div>
+    </figure>
+    <p>A API retoma o tempo restante dos 300 segundos assim que os dois sinais voltam, mesmo com
+      o navegador fechado. Parar manualmente ou concluir a limpeza cancela a retomada.
+      Uma sessão concluída exige um novo início.</p>
+    <h3><svg lucideLockKeyhole aria-hidden="true"></svg>Duas travas independentes</h3>
+    <div class="dupla">
+      <div><code>.simulacao.lock</code><p>Protege as mudanças de estado, os sinais de vida e a publicação dos TXT.</p></div>
+      <div><code>.processamento.lock</code><p>Protege o ciclo do ETL, a gravação do Parquet e o arquivamento dos TXT.</p></div>
+    </div>
+    <p>Se o ETL estiver ocupado, a limpeza retorna HTTP 409 e preserva os dados. Tente novamente após o processamento.</p>
+  </section>
+
+  <section aria-labelledby="infra">
+    <h2 id="infra"><svg lucideCloud aria-hidden="true"></svg>Infraestrutura e AWS</h2>
+    <div class="dupla">
+      <div><strong>Em uso · Ambiente local</strong><p>API e processos Python compartilham uma pasta de dados.
+        O painel e as rotas da API exigem sessão por cookie com perfis <code>Visitante</code> (leitura) e <code>Operador</code> (controle), proteção CSRF e limite de login; esta página Sobre é pública. A simulação funciona sem serviços AWS.</p></div>
+      <div><strong>Planejado · AWS</strong><p>Hospedagem na EC2 com volume compartilhado, geração de relatórios com
+        Lambda, armazenamento no S3 e histórico de eventos no DynamoDB. Essas integrações ainda não estão ativas.</p></div>
+    </div>
+  </section>
+</article>

@@ -1,0 +1,117 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heartbeat, Latência de Status e Deploy no Ubuntu (Lightsail)</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --success: #22c55e; --warn: #f59e0b; --border: #334155; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 2rem; line-height: 1.6; }
+    .container { max-width: 940px; margin: 0 auto; }
+    h1 { color: var(--accent); margin-bottom: 0.25rem; }
+    h2 { color: #e2e8f0; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; margin-top: 2rem; }
+    .subtitle { color: var(--muted); margin-bottom: 2rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    pre { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; color: #e2e8f0; }
+    code { font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.9rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { border: 1px solid var(--border); padding: 0.75rem; text-align: left; }
+    th { background: #020617; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Monitoramento de Heartbeat &amp; Deploy no Ubuntu (Lightsail)</h1>
+    <p class="subtitle">Sintonia fina da detecção de status offline na interface e configuração de serviços systemd em produção.</p>
+
+    <div class="card">
+      <h2>1. Por que o aviso "Coletor de dados offline" demora alguns segundos?</h2>
+      <p>A detecção de queda do coletor depende da soma de duas janelas de tempo independentes entre o backend e o frontend:</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Camada</th>
+            <th>Parâmetro</th>
+            <th>Comportamento</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Backend (.NET)</strong><br><code>SimulacaoController.cs</code></td>
+            <td><code>ToleranciaHeartbeatSegundos</code><br>(Padrão: <code>10s</code> &rarr; Recomendado: <code>6s</code>)</td>
+            <td>Como o Python grava o arquivo <code>servico.online</code> a cada 2s em espera (e a cada 5s em coleta), reduzir a tolerância para <strong>6 segundos</strong> evita falsos negativos e acelera o aviso de queda.</td>
+          </tr>
+          <tr>
+            <td><strong>Frontend (Angular)</strong><br><code>app.ts</code></td>
+            <td><code>timerDados</code> (<code>5000ms</code>) e Signal <code>statusCarregado</code></td>
+            <td>O navegador consulta <code>GET /api/simulacao/status</code> periodicamente. Usar um Signal <code>statusCarregado</code> impede que o banner amarelo apareça antes da primeira resposta do servidor concluir.</td>
+          </tr>
+        </tbody>
+      </table>
+      <pre><code>// Ajuste fino no SimulacaoController.cs:
+private const int ToleranciaHeartbeatSegundos = 6;</code></pre>
+    </div>
+
+    <div class="card">
+      <h2>2. Preparar o Ambiente Virtual (.venv) no Servidor Linux</h2>
+      <p>Nunca copie a pasta <code>.venv</code> do Windows para o Linux. Após clonar o projeto no servidor Ubuntu, entre na pasta <code>Scripts_ETL</code> e execute:</p>
+      <pre><code>sudo apt update &amp;&amp; sudo apt install -y python3-venv
+cd /home/ubuntu/DadosEngenharia/Scripts_ETL
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt</code></pre>
+    </div>
+
+    <div class="card">
+      <h2>3. Serviço do Coletor de Dados (/etc/systemd/system/dados-coletor.service)</h2>
+      <p>Mantém o <code>coletor_dados.py</code> em repouso sinalizando <code>servico.online</code> e inicia a geração de arquivos <code>.txt</code> sob demanda quando o usuário clica na interface web:</p>
+      <pre><code>[Unit]
+Description=Coletor de Dados Industriais (Simulador)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/DadosEngenharia/Scripts_ETL
+ExecStart=/home/ubuntu/DadosEngenharia/Scripts_ETL/.venv/bin/python -u coletor_dados.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+    </div>
+
+    <div class="card">
+      <h2>4. Serviço do Processador ETL (/etc/systemd/system/dados-etl.service)</h2>
+      <p>Monitora a pasta <code>Dados/entrada/</code>, aplica limpeza e retenção deslizante de 24h com Polars e atualiza o <code>dados_campo.parquet</code>:</p>
+      <pre><code>[Unit]
+Description=Pipeline ETL Polars para Parquet
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/DadosEngenharia/Scripts_ETL
+ExecStart=/home/ubuntu/DadosEngenharia/Scripts_ETL/.venv/bin/python -u processar_dados_campo.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+    </div>
+
+    <div class="card">
+      <h2>5. Comandos de Ativação e Monitoramento no Ubuntu</h2>
+      <pre><code># Recarregar systemd, habilitar no boot e iniciar ambos os serviços
+sudo systemctl daemon-reload
+sudo systemctl enable dados-coletor.service dados-etl.service
+sudo systemctl start dados-coletor.service dados-etl.service
+
+# Verificar status e acompanhar logs em tempo real
+sudo systemctl status dados-coletor.service dados-etl.service
+sudo journalctl -u dados-coletor -u dados-etl -f</code></pre>
+    </div>
+  </div>
+</body>
+</html>
