@@ -114,7 +114,7 @@ form {
   gap: 0.4rem;
 }
 
-.campo span {
+.campo label {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -138,6 +138,11 @@ input {
   background: #0f172a;
   color: #f8fafc;
   font-size: 0.95rem;
+}
+
+input:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
 }
 
 .acoes {

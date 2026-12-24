@@ -8,7 +8,7 @@ RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements.txt
 
 # Estágio 2: Imagem final Linux enxuta compartilhando o UID/GID 1654 com a API .NET
 FROM python:3.13-slim AS final
@@ -23,8 +23,8 @@ RUN apt-get update \
     && chown -R 1654:1654 /var/dados_engenharia \
     && chmod 770 /var/dados_engenharia
 
-COPY --from=builder /opt/venv /opt/venv
-COPY --chown=1654:1654 heartbeat.py coletor_dados.py processar_dados_campo.py sensores.json ./
+COPY --from=builder --chown=root:root /opt/venv /opt/venv
+COPY --chown=root:root --chmod=0444 heartbeat.py coletor_dados.py processar_dados_campo.py sensores.json ./
 
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \

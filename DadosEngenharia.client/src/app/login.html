@@ -36,21 +36,26 @@
     }
 
     <form (ngSubmit)="enviar()" novalidate>
-      <label class="campo">
-        <span><svg lucideUser aria-hidden="true"></svg>Usuário</span>
+      <div class="campo">
+        <label for="{{ usuarioId }}"><svg lucideUser aria-hidden="true"></svg>Usuário</label>
         <input
+          id="{{ usuarioId }}"
           type="text"
           name="usuario"
           autocomplete="username"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
           required
           [disabled]="enviando()"
           [(ngModel)]="usuario"
           placeholder="Ex.: visitante ou operador">
-      </label>
+      </div>
 
-      <label class="campo">
-        <span><svg lucideKeyRound aria-hidden="true"></svg>Senha</span>
+      <div class="campo">
+        <label for="{{ senhaId }}"><svg lucideKeyRound aria-hidden="true"></svg>Senha</label>
         <input
+          id="{{ senhaId }}"
           type="password"
           name="senha"
           autocomplete="current-password"
@@ -58,7 +63,7 @@
           [disabled]="enviando()"
           [(ngModel)]="senha"
           placeholder="Informe sua senha">
-      </label>
+      </div>
 
       <div class="acoes">
         <button class="btn-entrar" type="submit" [disabled]="enviando() || !usuario.trim() || !senha">

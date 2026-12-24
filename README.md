@@ -178,8 +178,11 @@ Acesse `https://localhost:8443/` (certificado interno do Caddy). Para parar pres
 # Testes unitários .NET (xUnit + TimeProvider, sem esperas reais)
 dotnet test DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj -c Release
 
-# Testes unitários Angular (Vitest)
-cd DadosEngenharia.client && npx ng test --watch=false
+# Testes unitários Angular (Vitest, usando o CLI local sem npx)
+cd DadosEngenharia.client && npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/ng test --watch=false
+
+# Ambiente Python com verificação de wheels binários e hashes SHA-256
+pip install --no-cache-dir --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
 
 # Suítes Python isoladas (da raiz do repositório, após compilar a API)
 dotnet build DadosEngenharia.Server -p:ApiOnly=true -c Release
@@ -231,7 +234,7 @@ Medido em processos isolados via `python tests/teste_painel_otimizado.py --bench
 - [x] API .NET 10 otimizada (`/painel`), cache por versão, ETag `304`, Brotli/Gzip e Data Protection persistente.
 - [x] Segurança completa (cookie `HttpOnly`/`SameSite=Strict`/`Secure`, PBKDF2 220k OWASP, CSRF nativo + `sid`, rate limit `429`, proteção anti-cache compartilhado, `AllowedHosts` e `ProxyReverso`).
 - [x] Dashboard Angular 22 + Chart.js responsivo (`320 px`, `390 px`, desktop), localização `pt-BR`, tela de login e página Sobre pública.
-- [x] Dockerfiles multi-stage Linux, `compose.yaml`, Caddy HTTPS e validação Linux completa (incluindo sessão real de 300 s).
+- [x] Dockerfiles multi-stage Linux com hardening de cadeia de suprimentos (`npm ci --ignore-scripts`, CLI Angular local sem `npx`, `pip --require-hashes --only-binary :all:`, `/app` somente leitura sob `root:root`), `compose.yaml`, Caddy HTTPS e validação Linux completa (incluindo sessão real de 300 s).
 - [x] Suíte de testes automatizados (39 xUnit .NET + 26 Vitest Angular + 8 suítes Python).
 
 ### Planejado (ainda não implementado)

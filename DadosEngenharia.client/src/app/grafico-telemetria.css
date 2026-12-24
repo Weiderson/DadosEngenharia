@@ -26,6 +26,20 @@
   color: #94a3b8;
 }
 
+.seletor-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.seletor-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
 .seletor-sensor {
   background: #0f172a;
   color: #f8fafc;
@@ -34,12 +48,30 @@
   padding: 0.5rem 0.9rem;
   font-size: 0.9rem;
   cursor: pointer;
+  max-width: 100%;
+}
+
+.seletor-sensor:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .seletor-grupo,
+  .seletor-sensor {
+    width: 100%;
+  }
 }
 
 .canvas-wrapper {
   position: relative;
   height: 300px;
   width: 100%;
+}
+
+.canvas-wrapper canvas {
+  display: block;
+  max-width: 100%;
 }
 
 .grafico-indicadores {

@@ -1446,9 +1446,49 @@
       </ul>
     </section>
 
+    <!-- 21. EVIDÊNCIAS DA ETAPA 10.1 -->
+    <section id="s21">
+      <h2>21. Evidências da Etapa 10.1 — Hardening de Segurança dos Dockerfiles (SonarQube Cloud)</h2>
+      <p>Corrigidas integralmente na branch <code>fix/sonar-docker-security</code> do repositório público as seis ocorrências de segurança apontadas pelo SonarQube Cloud nos Dockerfiles, sem silenciar regras, sem <code>chmod 777</code> e preservando compatibilidade entre Windows e Linux.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Arquivo / Ocorrência</th>
+              <th>Antes</th>
+              <th>Depois</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td><code>DadosEngenharia.Server/Dockerfile</code> (L8 · lifecycle scripts npm)</td><td><code>RUN npm ci --no-audit --no-fund</code></td><td><code>RUN npm ci --ignore-scripts --no-audit --no-fund</code></td></tr>
+            <tr><td>2–3</td><td><code>DadosEngenharia.Server/Dockerfile</code> (L11 · <code>npx</code> sob demanda e versão)</td><td><code>RUN npx ng build --configuration production</code></td><td><code>RUN ./node_modules/.bin/ng build --configuration production</code></td></tr>
+            <tr><td>4–5</td><td><code>Scripts_ETL/Dockerfile</code> (L11 · wheels binários e lock com hash)</td><td><code>RUN pip install --no-cache-dir -r requirements.txt</code></td><td><code>RUN pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements.txt</code> + hashes SHA-256 oficiais de <code>numpy==2.5.5</code>, <code>polars==2.2.0</code> e <code>polars-runtime-32==2.2.0</code></td></tr>
+            <tr><td>6</td><td><code>Scripts_ETL/Dockerfile</code> (L27 · imutabilidade de recursos copiados)</td><td><code>COPY --chown=1654:1654 heartbeat.py ... ./</code></td><td><code>COPY --chown=root:root --chmod=0444 heartbeat.py ... ./</code> (e <code>/app</code> em <code>DadosEngenharia.Server/Dockerfile</code> com <code>--chown=root:root</code> + <code>chmod -R u=rwX,go=rX /app</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><b>Build Docker sem cache:</b> <code>docker compose build --no-cache web etl</code> aprovado (<code>dadosengenharia-web:local</code> 340,6 MB · <code>dadosengenharia-etl:local</code> 496,9 MB).</li>
+        <li><b>Permissões em runtime:</b> ambos os containers executam como <code>uid=1654(app)</code>, bloqueiam criação/edição/<code>chmod</code> em <code>/app</code> e <code>/opt/venv</code> (<code>Permission denied</code> / <code>Operation not permitted</code>) e preservam escrita em <code>/var/dados_engenharia</code> (<code>770</code>) e <code>/var/dados_engenharia_chaves</code> (<code>700</code>).</li>
+        <li><b>Regressão completa e auditorias:</b> suíte Docker Linux completa aprovada com sessão real de 300 s (<code>304,2 s</code>, 450 registros, 0 erros HTTP), <b>39/39</b> xUnit .NET, <b>26/26</b> Vitest Angular + build sem avisos, <b>7/7</b> suítes Python locais com venv instalado via <code>--require-hashes --only-binary :all:</code> no Windows, <code>npm audit</code>, <code>pip-audit --strict --require-hashes</code> e auditoria NuGet com <b>0 vulnerabilidades</b>.</li>
+      </ul>
+    </section>
+
+    <!-- 22. EVIDÊNCIAS DA ETAPA 10.2 -->
+    <section id="s22">
+      <h2>22. Evidências da Etapa 10.2 — Acessibilidade WCAG 2-A (SonarQube Cloud)</h2>
+      <p>Corrigida na branch <code>fix/sonar-docker-security</code> do repositório público a ocorrência de acessibilidade (Reliability · Medium · WCAG 2-A) em <code>DadosEngenharia.client/src/app/grafico-telemetria.html</code> e revisados todos os demais formulários da aplicação (<code>login.html</code>, <code>app.html</code> e <code>sobre.html</code>), sem silenciar regras do Sonar.</p>
+      <ul>
+        <li><b>Seletor do gráfico (<code>grafico-telemetria.html</code> / <code>.ts</code> / <code>.css</code>):</b> adicionado identificador único por instância (<code>seletor-sensor-&lt;n&gt;</code>) e associação explícita <code>&lt;label class="seletor-label" for="{{ seletorId }}"&gt;Sensor&lt;/label&gt;</code> ↔ <code>&lt;select id="{{ seletorId }}" ...&gt;</code>, com foco visível (<code>:focus-visible</code>) e <code>max-width: 100%</code> no <code>&lt;canvas&gt;</code> para telas estreitas.</li>
+        <li><b>Revisão das demais telas:</b> em <code>login.html</code> / <code>login.ts</code>, os campos <code>usuario</code> e <code>senha</code> passaram a usar associação explícita <code>for</code>/<code>id</code> únicos por instância (<code>login-usuario-&lt;n&gt;</code> e <code>login-senha-&lt;n&gt;</code>) e atributos de ergonomia (<code>autocorrect="off"</code>, <code>autocapitalize="none"</code>, <code>spellcheck="false"</code> no usuário). <code>app.html</code> e <code>sobre.html</code> não possuem outros campos de formulário.</li>
+        <li><b>Testes e validação visual:</b> adicionados testes automatizados de acessibilidade (inclusive múltiplas instâncias simultâneas) em <code>app.spec.ts</code> e <code>login.spec.ts</code> — <b>28/28 testes Angular aprovados</b>, build de produção com <b>0 avisos</b> e validação real no navegador em <b>1280×800</b>, <b>390×844</b> e <b>320×640</b> com <b>0 erros</b> e <b>0 overflow horizontal</b>.</li>
+      </ul>
+    </section>
+
     <footer>
       <a href="index.html">← Central de manuais</a>
-      <span>Auditoria técnica + Etapas 1 a 9.1 · 24 dez 2026 · Sem commit, push ou deploy</span>
+      <span>Auditoria técnica + Etapas 1 a 10.2 · 24 dez 2026 · Sem commit, push ou deploy</span>
     </footer>
   </div>
 </main>

@@ -5,10 +5,10 @@ FROM node:24-alpine AS angular-build
 WORKDIR /src/client
 
 COPY DadosEngenharia.client/package.json DadosEngenharia.client/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN npm ci --ignore-scripts --no-audit --no-fund
 
 COPY DadosEngenharia.client/ ./
-RUN npx ng build --configuration production
+RUN ./node_modules/.bin/ng build --configuration production
 
 # Estágio 2: Publicação da API .NET 10 com o bundle Angular em wwwroot
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS dotnet-build
@@ -44,7 +44,8 @@ ENV TZ=America/Sao_Paulo \
     Dados__PastaBase=/var/dados_engenharia \
     Seguranca__PastaChavesDataProtection=/var/dados_engenharia_chaves
 
-COPY --from=dotnet-build --chown=1654:1654 /app/publish/ ./
+COPY --from=dotnet-build --chown=root:root /app/publish/ ./
+RUN chmod -R u=rwX,go=rX /app
 
 USER 1654:1654
 EXPOSE 8080
