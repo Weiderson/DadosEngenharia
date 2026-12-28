@@ -239,10 +239,11 @@ Medido em processos isolados via `python tests/teste_painel_otimizado.py --bench
 - [x] Dashboard Angular 22 + Chart.js responsivo (`320 px`, `390 px`, desktop), localização `pt-BR`, tela de login e página Sobre pública.
 - [x] Dockerfiles multi-stage Linux com hardening de cadeia de suprimentos (`npm ci --ignore-scripts`, CLI Angular local sem `npx`, `pip --require-hashes --only-binary :all:`, `/app` somente leitura sob `root:root`), `compose.yaml`, Caddy HTTPS e validação Linux completa (incluindo sessão real de 300 s).
 - [x] Suíte de testes automatizados (42 xUnit .NET + 28 Vitest Angular com cobertura LCOV + 7 suítes Python locais com cobertura XML + 1 suíte end-to-end Docker Linux).
-- [x] Integração contínua no **GitHub Actions** (`.github/workflows/ci.yml` e `.github/workflows/homologacao-completa.yml`), homologação Docker Linux (rápida em PR e 300 s reais em `main`/manual) e job **SonarQube Cloud** (`Weiderson_DadosEngenharia` / organização `weiderson`) com cobertura C#, TypeScript e Python (validado em `develop` via PRs #1 e #2; ativação na `main` depende de `SONAR_TOKEN` e desativação de *Automatic Analysis*).
+- [x] Integração contínua no **GitHub Actions** (`.github/workflows/ci.yml` e `.github/workflows/homologacao-completa.yml`), homologação Docker Linux (rápida em PR e 300 s reais em `main`/manual) e regras de proteção ativas no GitHub para `develop` (`Protecao-develop`) e `main` (`Protecao-main`), com check obrigatório `CI · Portão de Qualidade` validado em PRs de código e PR documental.
 
-### Planejado (ainda não implementado)
-- [ ] **Publicação no GHCR e deploy controlado na AWS EC2:** publicação das imagens por digest imutável no GHCR, medição prévia sob carga na instância de destino e implantação com aprovação manual no GitHub Environment `producao`.
+### Planejado (ainda não implementado ou pendente de ativação)
+- [ ] **Migração do SonarQube Cloud para GitHub Actions e primeiro PR `develop → main`:** desativar *Automatic Analysis* no SonarQube Cloud, cadastrar `SONAR_TOKEN` no GitHub e validar a importação das coberturas (.NET, Angular e Python) e o Quality Gate no primeiro PR interno de `develop` para `main`.
+- [ ] **Publicação no GHCR e deploy controlado na AWS EC2:** publicação das imagens Docker por digest imutável no GHCR, avaliação de capacidade (RAM, swap e disco) na instância de destino e implantação com aprovação manual na AWS.
 - [ ] **Histórico persistente de eventos:** `IRepositorioEventos` com provedor local (**SQLite**) e opção gerenciada em nuvem (**Amazon DynamoDB**).
 - [ ] **Relatórios assíncronos serverless na AWS:** exportação de Parquet por simulação para **Amazon S3** e geração de relatórios estatísticos via **AWS Lambda** (e avaliação futura de SNS, Glue e Athena).
 
