@@ -29,6 +29,10 @@
     <h1>CancellationToken e Leitura Segura de Parquet</h1>
     <p class="subtitle">Como o Kestrel monitora o socket TCP e por que o token atua na desserialização e não na abertura do FileStream.</p>
 
+    <div class="card" style="border-left:4px solid var(--warn)">
+      <strong>Documento histórico (nota técnica inicial):</strong> o conceito de <code>CancellationToken</code> continua válido, mas a leitura atual na API evoluiu para leitura colunar com snapshot em memória e cache por versão em <code>RepositorioParquet</code>, servindo <code>GET /api/registrosparquet/painel</code> (e <code>GET /api/registrosparquet</code> para compatibilidade), com alvo planejado em Docker na EC2 em vez de Lightsail. Consulte <a href="Manual/01-Arquitetura.html" style="color:var(--accent)">Guia 01 · Arquitetura</a> e <a href="Manual/index.html" style="color:var(--accent)">Central de manuais</a>.
+    </div>
+
     <div class="card">
       <h2>1. O Fluxo do Socket TCP até o Código C#</h2>
       <p>Quando você declara <code>CancellationToken ct</code> em uma Action do Controller, o ASP.NET Core injeta automaticamente o <code>HttpContext.RequestAborted</code> ligado à conexão de rede do cliente:</p>
