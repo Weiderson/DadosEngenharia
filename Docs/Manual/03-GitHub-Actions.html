@@ -42,16 +42,17 @@
     <div class="hero">
       <div class="tag">Guia 03 / 07 · Proteções ativas e CI/CD · 28 dez 2026</div>
       <h1>GitHub Actions, SonarQube Cloud e GHCR</h1>
-      <p>Pipeline de integração contínua (CI) implementada em <code>.github/workflows/ci.yml</code> e <code>.github/workflows/homologacao-completa.yml</code>, regras de proteção ativas para <code>develop</code> (<code>Protecao-develop</code>) e <code>main</code> (<code>Protecao-main</code>), integração preparada com SonarQube Cloud e etapas futuras de publicação no GHCR (GitHub Container Registry) e implantação na AWS.</p>
+      <p>Pipeline de integração contínua (CI) implementada em <code>.github/workflows/ci.yml</code>, <code>.github/workflows/homologacao-completa.yml</code> e <code>.github/workflows/validar-origem-main.yml</code>, regras de proteção ativas para <code>develop</code> (<code>Protecao-develop</code>) e <code>main</code> (<code>Protecao-main</code>), análise via GitHub Actions integrada ao SonarQube Cloud e etapas futuras de publicação no GHCR (GitHub Container Registry) e implantação na AWS.</p>
       <p style="margin-top:10px"><a href="#s3">Proteções de develop e main</a> · <a href="03-SonarQube-Cloud.html">Guia 03A · SonarQube Cloud</a> · <a href="03-Ativacao-CI-Sonar.html">Guia 03B · Fluxo e checklist de ativação</a></p>
     </div>
 
     <section id="guia-sonarqube-cloud">
       <h2>Estado atual da integração (Implementado × Validado × Pendente)</h2>
       <ul>
-        <li><b>Implementado no código:</b> workflows <code>ci.yml</code> e <code>homologacao-completa.yml</code>, Actions fixadas por commit SHA, detecção de escopo documental (<code>escopo</code>), coleta de cobertura (.NET <code>OpenCover</code>, Angular <code>LCOV</code>, Python <code>Cobertura XML</code>), homologação Docker Linux isolada e job <code>sonarqube-cloud</code>.</li>
-        <li><b>Validado no GitHub (28/12/2026):</b> regras <code>Protecao-develop</code> e <code>Protecao-main</code> criadas, ativadas e verificadas; PRs de código (#1 e #2) e PR documental para <code>develop</code> validados com o check obrigatório <code>CI · Portão de Qualidade</code>; 42 testes xUnit, 28 testes Angular, 7 suítes Python e homologação Docker Linux aprovados.</li>
-        <li><b>Pendente de configuração e validação externa:</b> migrar o SonarQube Cloud da análise automática atual (<em>Automatic Analysis</em>) para a análise via GitHub Actions (cadastrar <code>SONAR_TOKEN</code> e desativar <em>Automatic Analysis</em>), abrir o primeiro PR <code>develop → main</code> para validar a importação das três coberturas no SonarQube, publicar imagens no GHCR e avaliar/implantar na EC2.</li>
+        <li><b>Implementado no código:</b> workflows <code>ci.yml</code>, <code>homologacao-completa.yml</code> e <code>validar-origem-main.yml</code>, Actions fixadas por commit SHA, detecção de escopo documental (<code>escopo</code>), coleta de cobertura (.NET <code>OpenCover</code>, Angular <code>LCOV</code>, Python <code>Cobertura XML</code>), homologação Docker Linux isolada e job <code>sonarqube-cloud</code>.</li>
+        <li><b>Validado no GitHub (28/12/2026 · até execução #21 / commit <code>1098cee</code>):</b> regras <code>Protecao-develop</code> e <code>Protecao-main</code> ativas; análise do SonarQube Cloud migrada de <em>Automatic Analysis</em> para GitHub Actions com <code>SONAR_TOKEN</code>, importando os três relatórios de cobertura e aprovando o Quality Gate (cobertura mínima de 80% em código novo); workflow <code>validar-origem-main.yml</code> integrado na <code>main</code> via PR #10; sessão completa Docker Linux de 300 s executada na <code>main</code>.</li>
+        <li><b>Validado localmente (Etapa 14 · branch <code>fix/ci-warnings-security</code>):</b> eliminação dos avisos de cache do <code>pip</code> nos workflows, compilação única sem duplicação no job <code>sonarqube-cloud</code>, correções de operações assíncronas (<code>Program.cs</code> / <code>UtilitarioHashCli.cs</code>) e liberação determinística de travas (<code>TravaDados.Executar</code>), <b>54/54 testes xUnit</b> (Windows e Linux), <b>28/28 testes Angular</b>, <b>7 suítes Python</b>, benchmark 129.600 linhas e homologação Docker Linux completa (<code>304,1 s</code>).</li>
+        <li><b>Pendente de configuração externa / etapas futuras:</b> adicionar <code>CI · Validar origem da branch</code> como segundo check obrigatório na regra <code>Protecao-main</code>, avaliar mitigação contra edição de workflow em PR, configurar <em>GitHub Environments</em> (<code>homologacao</code> e <code>producao</code>), publicar imagens por digest no GHCR e realizar avaliação/implantação na AWS EC2.</li>
       </ul>
     </section>
 
@@ -102,13 +103,14 @@ git diff --check</code></pre>
         <li><b>Detecção de escopo sem travar checks:</b> o job <code>escopo</code> analisa o <code>git diff</code>; em alterações exclusivamente documentais (<code>Docs/</code>, <code>README.md</code>, <code>SECURITY.md</code> e <code>LICENSE</code>), os jobs pesados são pulados e o job consolidado <code>CI · Portão de Qualidade</code> (<code>ci-status</code>) aprova automaticamente sem deixar checks pendentes. Arquivos de configuração de segurança (como <code>.gitleaksignore</code>) disparam sempre a CI completa.</li>
         <li><b>Jobs paralelos independentes:</b>
           <ul>
-            <li><code>backend-dotnet</code>: .NET 10, cache NuGet, build Release, 42 testes xUnit com cobertura <code>OpenCover</code> e auditoria NuGet (direta e transitiva).</li>
+            <li><code>backend-dotnet</code>: .NET 10, cache NuGet, build Release, 54 testes xUnit com cobertura <code>OpenCover</code> e auditoria NuGet (direta e transitiva).</li>
             <li><code>frontend-angular</code>: Node.js 24, cache npm, <code>npm ci --ignore-scripts</code>, <code>npm audit</code>, 28 testes Vitest com cobertura <code>LCOV</code> (normalizada para a raiz) e build de produção com <code>./node_modules/.bin/ng</code> (sem <code>npx</code>).</li>
-            <li><code>python-etl</code>: Python 3.13, cache pip, instalação obrigatória com <code>--require-hashes --only-binary :all:</code> tanto para <code>Scripts_ETL/requirements.txt</code> quanto para as ferramentas auxiliares em <code>.github/requirements-ci-tools.txt</code> (sem fallbacks inseguros), <code>pip-audit --strict --require-hashes --disable-pip</code>, execução das <b>7 suítes Python no Linux</b> (com <code>pwsh</code> pré-instalado no runner para <code>teste_sincronizacao.py</code> e <code>dotnet dev-certs https</code> para <code>teste_https.py</code>) e geração de cobertura XML consolidada via <code>coverage.py</code> (<code>88%</code> em <code>Scripts_ETL/</code>).</li>
-            <li><code>docker-homologacao</code>: valida <code>compose.yaml</code>, constrói imagens <code>web</code> e <code>etl</code>, valida <code>UID 1654</code> e executa <code>tests/teste_docker_linux.py --pular-300s</code> em PRs (ou sessão completa de 300 s reais em <code>push</code> para <code>main</code> / <code>workflow_dispatch</code>), removendo containers/redes/volumes com <code>if: always()</code>.</li>
+            <li><code>python-etl</code>: Python 3.13, cache pip ativo (<code>--require-hashes --only-binary :all:</code> sem <code>--no-cache-dir</code> no runner para popular <code>~/.cache/pip</code> mantendo verificação SHA-256) tanto para <code>Scripts_ETL/requirements.txt</code> quanto para <code>.github/requirements-ci-tools.txt</code>, <code>pip-audit --strict --require-hashes --disable-pip</code>, execução das <b>7 suítes Python no Linux</b> e geração de cobertura XML consolidada via <code>coverage.py</code> (<code>88%</code> em <code>Scripts_ETL/</code>).</li>
+            <li><code>docker-homologacao</code>: valida <code>compose.yaml</code>, constrói imagens <code>web</code> e <code>etl</code> (mantendo <code>--no-cache-dir</code> dentro do <code>Scripts_ETL/Dockerfile</code>), valida <code>UID 1654</code> e executa <code>tests/teste_docker_linux.py --pular-300s</code> em PRs (ou sessão completa de 300 s reais em <code>push</code> para <code>main</code> / <code>workflow_dispatch</code>), removendo containers/redes/volumes com <code>if: always()</code>.</li>
           </ul>
         </li>
         <li><b><code>.github/workflows/homologacao-completa.yml</code>:</b> execução manual dedicada com build <code>--no-cache</code>, sessão completa de <b>300 segundos reais</b>, publicação do log de métricas como artefato e limpeza garantida com <code>if: always()</code>.</li>
+        <li><b><code>.github/workflows/validar-origem-main.yml</code> (Etapa 13):</b> workflow independente com <code>permissions: {}</code> (sem checkout, sem segredos e sem execução de código do PR) que emite o job <code>CI · Validar origem da branch</code> em todo Pull Request destinado à <code>main</code>, aceitando exclusivamente a branch <code>develop</code> do próprio repositório.</li>
         <li><b>Compatibilidade Windows × Linux:</b> todas as 7 suítes automatizadas Python executam nativamente no runner Linux; apenas os scripts interativos de desenvolvimento local (<code>iniciar-app.ps1</code>, <code>Scripts_ETL/iniciar.ps1</code>) e a medição de memória WorkingSet no modo <code>--benchmark</code> de <code>teste_painel_otimizado.py</code> são específicos do Windows.</li>
       </ul>
     </section>
@@ -135,7 +137,7 @@ git diff --check</code></pre>
         <li><b>Em <code>main</code> (produção):</b> além dos quatro blocos técnicos, PRs internos com código e pushes na <code>main</code> acionam <code>sonarqube-cloud</code> com importação das três coberturas e <code>sonar.qualitygate.wait=true</code>. No <code>push</code> pós-merge na <code>main</code>, <code>docker-homologacao</code> executa também a sessão completa de 300 s reais.</li>
         <li><b>Antes × depois do merge:</b> no Pull Request (<em>antes do merge</em>), as regras <code>Protecao-develop</code> e <code>Protecao-main</code> impedem a integração enquanto <code>CI · Portão de Qualidade</code> não for aprovado. Após o merge (<em>push</em>), a CI reexecuta sobre o estado integrado para atualizar os indicadores; se falhar depois do merge, o merge não é desfeito automaticamente e a correção deve entrar por novo PR.</li>
         <li><b>Alterações exclusivamente documentais:</b> quando o job <code>escopo</code> confirma que todos os arquivos alterados estão em <code>Docs/</code>, <code>README.md</code>, <code>SECURITY.md</code> ou <code>LICENSE</code>, os jobs pesados são pulados e <code>ci-status</code> aprova imediatamente (comportamento validado em PR documental para <code>develop</code>). Qualquer arquivo de código, workflow ou segurança (como <code>.gitleaksignore</code>) dispara a CI completa.</li>
-        <li><b>Análise automática atual × análise via GitHub Actions:</b> o SonarQube Cloud ainda opera com <em>Automatic Analysis</em> habilitada (sem importação de cobertura de testes). A migração para a análise baseada em CI — desativar <em>Automatic Analysis</em>, cadastrar <code>SONAR_TOKEN</code> e validar o primeiro PR <code>develop → main</code> — permanece pendente.</li>
+        <li><b>Análise via GitHub Actions ativa:</b> a migração do SonarQube Cloud (desativação da <em>Automatic Analysis</em> e cadastro de <code>SONAR_TOKEN</code>) foi concluída e validada nos PRs #6, #7 e #10, importando os relatórios <code>OpenCover</code> (.NET), <code>LCOV</code> (Angular) e <code>Cobertura XML</code> (Python) com Quality Gate ativo na <code>main</code>.</li>
       </ul>
     </section>
 
@@ -248,7 +250,7 @@ git diff --check</code></pre>
 
             <rect x="40" y="664" width="330" height="52" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.7"/>
             <text x="205" y="687" font-size="15" font-weight="600" fill="#0f3a66">GitHub Actions e SonarQube</text>
-            <text x="205" y="706" font-size="12" fill="#1e40af">(migração Sonar via Actions pendente)</text>
+            <text x="205" y="706" font-size="12" fill="#1e40af">(análise via Actions ativa na main)</text>
             <path d="M205 716v24" stroke="#3b5573" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
 
             <!-- Decisão 2: Verificações aprovadas? -->
@@ -293,9 +295,27 @@ git diff --check</code></pre>
         </div>
       </div>
 
-      <h3>4.4. Como conferir as proteções e tratar falhas</h3>
+      <h3>4.4. Validação da origem dos PRs para <code>main</code> (Etapa 13) e proteção de workflows</h3>
+      <p>O workflow <code>.github/workflows/validar-origem-main.yml</code> garante que a <code>main</code> receba alterações somente via promoção da <code>develop</code> do próprio repositório, sem depender de filtro de caminhos e sem executar código do PR:</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Origem</th><th>Destino</th><th>Comportamento</th></tr></thead>
+          <tbody>
+            <tr><td><code>feature/*</code>, <code>fix/*</code>, <code>docs/*</code></td><td><code>develop</code></td><td>Permitido (passa por <code>CI · Portão de Qualidade</code>)</td></tr>
+            <tr><td><code>develop</code> (mesmo repositório)</td><td><code>main</code></td><td>Permitido (passa por <code>CI · Validar origem da branch</code> + <code>CI · Portão de Qualidade</code> + Sonar)</td></tr>
+            <tr><td>Qualquer outra branch (ex.: <code>feature/*</code>, <code>fix/*</code>, <code>docs/*</code>)</td><td><code>main</code></td><td>Bloqueado explicitamente por <code>CI · Validar origem da branch</code></td></tr>
+            <tr><td>Fork externo (mesmo chamado <code>develop</code>)</td><td><code>main</code></td><td>Bloqueado explicitamente (<code>head.repo.full_name != github.repository</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><b>Segundo check obrigatório pendente em <code>Protecao-main</code>:</b> após o PR #10 ter integrado o workflow na <code>main</code>, inclua <code>CI · Validar origem da branch</code> (origem <em>GitHub Actions</em>) ao lado de <code>CI · Portão de Qualidade</code> na ruleset <code>Protecao-main</code>.</li>
+        <li><b>Limitação de edição do próprio workflow em PR e mitigações no plano GitHub Free:</b> em eventos <code>on: pull_request</code>, o GitHub executa o YAML do próprio PR (permitindo, em tese, editar o arquivo antes do merge). No plano gratuito de conta pessoal (sem <em>Push rules / File path restrictions</em>), as defesas práticas compatíveis são: (1) manter <em>Require approval for all outside collaborators</em> em <em>Settings → Actions → General</em>; (2) manter <code>ci.yml</code> em <code>pull_request</code> (nunca usar <code>pull_request_target</code> com checkout/secrets); (3) avaliar migrar apenas <code>validar-origem-main.yml</code> (100% metadados, <code>permissions: {}</code>, sem checkout) para <code>pull_request_target</code> para que execute sempre a versão da <code>main</code>; e (4) adicionar <code>.github/CODEOWNERS</code> com revisão consciente de diffs em <code>.github/workflows/</code>.</li>
+      </ul>
+
+      <h3>4.5. Como conferir as proteções e tratar falhas</h3>
       <ol>
-        <li><b>Conferir no GitHub:</b> em <em>Settings → Rules → Rulesets</em>, abra <code>Protecao-develop</code> e <code>Protecao-main</code>. Confirme o status <em>Active</em>, o alvo correto, o check <code>CI · Portão de Qualidade</code> com origem <em>GitHub Actions</em>, a exigência de branch atualizada e, na <code>main</code>, <em>Require conversation resolution</em> + apenas <em>Merge</em>.</li>
+        <li><b>Conferir no GitHub:</b> em <em>Settings → Rules → Rulesets</em>, abra <code>Protecao-develop</code> e <code>Protecao-main</code>. Confirme o status <em>Active</em>, o alvo correto, os checks com origem <em>GitHub Actions</em> (<code>CI · Portão de Qualidade</code> em ambas e, após ativação manual, <code>CI · Validar origem da branch</code> na <code>main</code>), a exigência de branch atualizada e, na <code>main</code>, <em>Require conversation resolution</em> + apenas <em>Merge</em>.</li>
         <li><b>GitHub Environments (<code>homologacao</code> e <code>producao</code> · planejados):</b> criar <code>homologacao</code> (restrito a <code>develop</code> e <code>main</code>) e <code>producao</code> (restrito à <code>main</code>, com <em>Required reviewers</em> antes do futuro deploy na EC2).</li>
         <li><b>Reexecução em caso de falha:</b> para erro transitório de rede ou runner, use <em>Re-run failed jobs</em> na aba <em>Actions</em>; para falha de código, teste ou Quality Gate, corrija na branch de trabalho e envie novo commit (a execução anterior do PR é cancelada automaticamente).</li>
       </ol>
@@ -325,6 +345,17 @@ git diff --check</code></pre>
         </li>
         <li><b>Portão de Qualidade (<code>ci-status</code>):</b> confirmado que a reprovação de <code>CI · Portão de Qualidade</code> no PR #1 foi consequência direta da falha do job obrigatório <code>python-etl</code>, mostrando como o resultado da CI é calculado enquanto <code>sonarqube-cloud</code> permanece <code>skipped</code> em PRs para <code>develop</code>.</li>
       </ol>
+    </section>
+
+    <section id="s6">
+      <h2>7. Revisão técnica da execução #21 (Etapa 14 · 12 avisos)</h2>
+      <p>Após o merge do PR #10 na <code>main</code> (execução #21, run <code>52360294684</code>, commit <code>1098cee</code>), todos os jobs e o Quality Gate foram aprovados, mas foram registrados <b>12 avisos</b>. Na branch <code>fix/ci-warnings-security</code>, cada grupo foi tratado sem silenciar regras (<code>NOSONAR</code>) nem reduzir segurança:</p>
+      <ul>
+        <li><b>Cache do <code>pip</code> inexistente (2 avisos em <code>ci.yml</code>):</b> <code>actions/setup-python</code> habilitava <code>cache: pip</code> enquanto <code>pip install</code> passava <code>--no-cache-dir</code>. Removido <code>--no-cache-dir</code> apenas nos workflows do runner (mantendo <code>--require-hashes --only-binary :all:</code> no CI e mantendo <code>--no-cache-dir</code> no <code>Scripts_ETL/Dockerfile</code>). Validado em container Linux (<code>/root/.cache/pip</code> populado com 15 arquivos).</li>
+        <li><b>Operações assíncronas (5 avisos <code>S6966</code> em <code>Program.cs</code>):</b> CLI <code>--gerar-hash</code> extraído para <code>UtilitarioHashCli.cs</code> com <code>ReadLineAsync</code>, <code>WriteAsync</code> e <code>WriteLineAsync</code> (cobertura 100% em <code>UtilitarioHashCliTests.cs</code>) e <code>app.Run()</code> atualizado para <code>await app.RunAsync()</code>.</li>
+        <li><b>Liberação de bloqueios (2 avisos <code>S2222</code> em <code>TravaDados.cs</code>):</b> <code>TravaDados.Adquirir</code> refatorado para execução em escopo <code>TravaDados.Executar(...)</code> mantendo <code>SemaphoreSlim.Wait</code> e <code>Release</code> no mesmo método com <code>try/finally</code>, mais compilação única sem duplicação no job <code>sonarqube-cloud</code> (evitando avisos duplicados).</li>
+        <li><b>Cookies em <code>ValidarCsrfAttribute.cs:47</code> (2 avisos <code>S3330</code> + 1 aviso <code>S2092</code>):</b> confirmados como <b>comportamento intencional</b> do cookie de transporte <code>XSRF-TOKEN</code> exigido pelo <code>withXsrfConfiguration</code> do Angular (<code>HttpOnly = false</code>; <code>Secure = true</code> em produção/HTTPS e condicional apenas em HTTP local de desenvolvimento). Os cookies sensíveis (<code>DadosEngenharia.Sessao</code> e <code>DadosEngenharia.Antiforgery</code>) mantêm sempre <code>HttpOnly = true</code>, <code>SameSite = Strict</code> e <code>Secure = Always</code> em produção. Nenhuma regra foi silenciada no código.</li>
+      </ul>
     </section>
 
     <footer><a href="index.html">Central</a> · <a href="04-Deploy.html">Docker, deploy e reversão →</a></footer>

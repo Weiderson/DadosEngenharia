@@ -215,11 +215,24 @@ public sealed class InicializacaoAplicacaoTests
             // Sem HTTPS (nem X-Forwarded-Proto confiável), /api/auth/sessao é protegido por CookieSecurePolicy.Always no IAntiforgery.
             await Assert.ThrowsAsync<InvalidOperationException>(() => clienteHttp.GetAsync("/api/auth/sessao"));
 
-            // Com HTTPS real, /api/auth/sessao responde 200 OK com proteção anti-cache compartilhado.
+            // Com HTTPS real, /api/auth/sessao responde 200 OK com proteção anti-cache compartilhado e cookies coerentes.
             var sessaoHttps = await cliente.GetAsync("/api/auth/sessao");
             Assert.Equal(HttpStatusCode.OK, sessaoHttps.StatusCode);
             Assert.Contains("private", sessaoHttps.Headers.CacheControl?.ToString() ?? string.Empty);
             Assert.Contains("Cookie", sessaoHttps.Headers.Vary, StringComparer.OrdinalIgnoreCase);
+
+            var setCookiesSessao = sessaoHttps.Headers.TryGetValues("Set-Cookie", out var valoresCookie)
+                ? valoresCookie.ToList()
+                : [];
+            var cookieAnti = Assert.Single(setCookiesSessao, c => c.StartsWith("DadosEngenharia.Antiforgery=", StringComparison.Ordinal));
+            Assert.Contains("httponly", cookieAnti, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("secure", cookieAnti, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("samesite=strict", cookieAnti, StringComparison.OrdinalIgnoreCase);
+
+            var cookieXsrf = Assert.Single(setCookiesSessao, c => c.StartsWith($"{CookiesCsrf.NomeCookieLegivel}=", StringComparison.Ordinal));
+            Assert.DoesNotContain("httponly", cookieXsrf, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("secure", cookieXsrf, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("samesite=strict", cookieXsrf, StringComparison.OrdinalIgnoreCase);
 
             // Sem token CSRF, login é bloqueado com 400 BadRequest.
             var respLoginSemCsrf = await cliente.PostAsJsonAsync("/api/auth/login", new

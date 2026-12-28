@@ -293,6 +293,30 @@ public sealed class MonitorSimulacaoTests : IDisposable
         Assert.Equal(300, status.SegundosRestantes);
     }
 
+    [Fact]
+    public void SimulacaoController_ObterStatusIniciarEParar_RespeitaEstadoDosServicos()
+    {
+        var repo = new RepositorioParquet(pasta.Armazenamento);
+        var controller = new SimulacaoController(monitor, pasta.Armazenamento, repo);
+
+        var inicial = controller.ObterStatus();
+        Assert.Equal("parada", inicial.Estado);
+        Assert.False(inicial.ServicoOnline);
+
+        var inicioOffline = controller.Iniciar();
+        Assert.IsType<BadRequestObjectResult>(inicioOffline.Result);
+
+        pasta.AtualizarAmbosHeartbeats(relogio.GetUtcNow().UtcDateTime);
+        var inicioOnline = controller.Iniciar();
+        Assert.Null(inicioOnline.Result);
+        Assert.NotNull(inicioOnline.Value);
+        Assert.Equal("emExecucao", inicioOnline.Value.Estado);
+
+        var parada = controller.Parar();
+        Assert.Equal("parada", parada.Estado);
+        Assert.False(parada.Ativa);
+    }
+
     private static IDisposable SegurarTravaProcessamentoExterna(string caminhoLock)
     {
         if (OperatingSystem.IsMacOS())

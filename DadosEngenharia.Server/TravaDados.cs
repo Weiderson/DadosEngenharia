@@ -9,12 +9,10 @@ internal sealed class TravaDados : IDisposable
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locais = new(
         OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
-    private readonly SemaphoreSlim local;
     private readonly FileStream arquivo;
 
-    private TravaDados(string pastaNormalizada, SemaphoreSlim local, CancellationToken ct)
+    private TravaDados(string pastaNormalizada, CancellationToken ct)
     {
-        this.local = local;
         Directory.CreateDirectory(pastaNormalizada);
         arquivo = new FileStream(Path.Combine(pastaNormalizada, ".simulacao.lock"),
             FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite);
@@ -43,13 +41,29 @@ internal sealed class TravaDados : IDisposable
         }
     }
 
-    public static TravaDados Adquirir(string pasta, CancellationToken ct = default)
+    public static T Executar<T>(string pasta, Func<TravaDados, T> acao, CancellationToken ct = default)
     {
         var pastaNormalizada = Path.GetFullPath(pasta);
         var local = Locais.GetOrAdd(pastaNormalizada, static _ => new SemaphoreSlim(1, 1));
         local.Wait(ct);
-        try { return new TravaDados(pastaNormalizada, local, ct); }
-        catch { local.Release(); throw; }
+        try
+        {
+            using var trava = new TravaDados(pastaNormalizada, ct);
+            return acao(trava);
+        }
+        finally
+        {
+            local.Release();
+        }
+    }
+
+    public static void Executar(string pasta, Action<TravaDados> acao, CancellationToken ct = default)
+    {
+        Executar<object?>(pasta, trava =>
+        {
+            acao(trava);
+            return null;
+        }, ct);
     }
 
     // Chamar sob a trava de estado, que serializa as limpezas locais no Linux.
@@ -80,7 +94,6 @@ internal sealed class TravaDados : IDisposable
 
     public void Dispose()
     {
-        try { arquivo.Dispose(); }
-        finally { local.Release(); }
+        arquivo.Dispose();
     }
 }
