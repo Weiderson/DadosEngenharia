@@ -1,0 +1,63 @@
+name: Validar origem dos PRs para main
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - edited
+      - ready_for_review
+
+permissions: {}
+
+concurrency:
+  group: validar-origem-main-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar-origem-main:
+    name: CI · Validar origem da branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validar se o PR para main parte exclusivamente da develop do próprio repositório
+        shell: bash
+        env:
+          EVENTO: ${{ github.event_name }}
+          REPO_DESTINO: ${{ github.repository }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+
+          echo "Evento: ${EVENTO:-<ausente>}"
+          echo "Repositório de destino: ${REPO_DESTINO:-<ausente>}"
+          echo "Branch de destino (base): ${BASE_REF:-<ausente>}"
+          echo "Branch de origem (head): ${HEAD_REF:-<ausente>}"
+          echo "Repositório de origem (head.repo): ${HEAD_REPO:-<ausente>}"
+
+          if [ -z "${REPO_DESTINO:-}" ] || [ -z "${BASE_REF:-}" ] || [ -z "${HEAD_REF:-}" ] || [ -z "${HEAD_REPO:-}" ]; then
+            echo "::error::Metadados obrigatórios do Pull Request estão ausentes (repositório de destino, branch base, branch de origem ou repositório de origem). A branch 'main' aceita exclusivamente Pull Requests originados da branch 'develop' deste repositório."
+            exit 1
+          fi
+
+          if [ "${BASE_REF}" != "main" ]; then
+            echo "::error::Destino inesperado ('${BASE_REF}'). Esta verificação aplica-se somente a Pull Requests destinados à branch 'main'."
+            exit 1
+          fi
+
+          if [ "${HEAD_REPO}" != "${REPO_DESTINO}" ]; then
+            echo "::error::Origem bloqueada: o Pull Request veio do repositório externo/fork '${HEAD_REPO}' (branch '${HEAD_REF}'). A branch 'main' aceita exclusivamente Pull Requests da branch 'develop' do próprio repositório '${REPO_DESTINO}'. Abra primeiro um Pull Request para 'develop' e, após homologação, promova 'develop' para 'main'."
+            exit 1
+          fi
+
+          if [ "${HEAD_REF}" != "develop" ]; then
+            echo "::error::Origem bloqueada: a branch '${HEAD_REF}' não pode ser integrada diretamente em 'main'. A branch 'main' aceita exclusivamente Pull Requests originados da branch 'develop' do próprio repositório. Integre primeiro suas alterações em 'develop' por Pull Request e depois promova 'develop' para 'main'."
+            exit 1
+          fi
+
+          echo "Origem validada com sucesso: Pull Request de '${HEAD_REPO}:${HEAD_REF}' para '${REPO_DESTINO}:${BASE_REF}'."
