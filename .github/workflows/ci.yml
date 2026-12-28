@@ -482,6 +482,7 @@ jobs:
             /d:sonar.host.url="https://sonarcloud.io" \
             /d:sonar.token="${SONAR_TOKEN}" \
             /d:sonar.scanner.scanAll=true \
+            /d:sonar.coverage.exclusions="tests/**,DadosEngenharia.client/src/**/*.spec.ts" \
             /d:sonar.cs.opencover.reportsPaths="TestResults/dotnet/**/coverage.opencover.xml" \
             /d:sonar.javascript.lcov.reportPaths="DadosEngenharia.client/coverage/dadosengenharia.client/lcov.info" \
             /d:sonar.python.coverage.reportPaths="TestResults/python/coverage.xml" \
