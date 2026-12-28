@@ -14,19 +14,15 @@ public class SimulacaoController(
     RepositorioParquet repositorioParquet) : ControllerBase
 {
     [HttpGet("status")]
-    public StatusSimulacao ObterStatus()
-    {
-        using var trava = TravaDados.Adquirir(monitor.Pasta);
-        return monitor.Atualizar();
-    }
+    public StatusSimulacao ObterStatus() =>
+        TravaDados.Executar(monitor.Pasta, _ => monitor.Atualizar());
 
     [HttpPost("iniciar")]
     [Authorize(Roles = PerfisAcesso.Operador)]
     [ValidarCsrf]
     public ActionResult<StatusSimulacao> Iniciar()
     {
-        using var trava = TravaDados.Adquirir(monitor.Pasta);
-        var status = monitor.Atualizar(iniciar: true);
+        var status = TravaDados.Executar(monitor.Pasta, _ => monitor.Atualizar(iniciar: true));
         if (!status.ServicoOnline) return BadRequest(status);
         return status;
     }
@@ -34,42 +30,42 @@ public class SimulacaoController(
     [HttpPost("parar")]
     [Authorize(Roles = PerfisAcesso.Operador)]
     [ValidarCsrf]
-    public StatusSimulacao Parar()
-    {
-        using var trava = TravaDados.Adquirir(monitor.Pasta);
-        monitor.Parar();
-        return monitor.Atualizar();
-    }
+    public StatusSimulacao Parar() =>
+        TravaDados.Executar(monitor.Pasta, _ =>
+        {
+            monitor.Parar();
+            return monitor.Atualizar();
+        });
 
     [HttpPost("limpar")]
     [Authorize(Roles = PerfisAcesso.Operador)]
     [ValidarCsrf]
-    public IActionResult LimparDados()
-    {
-        using var trava = TravaDados.Adquirir(monitor.Pasta);
-        if (monitor.Atualizar().Ativa)
+    public IActionResult LimparDados() =>
+        TravaDados.Executar<IActionResult>(monitor.Pasta, trava =>
         {
-            return BadRequest(new { mensagem = "Pare a simulação antes de limpar os dados." });
-        }
-
-        using var processamento = trava.TentarBloquearProcessamento();
-        if (processamento is null)
-            return Conflict(new { mensagem = "ETL ocupado. Tente limpar novamente após o processamento." });
-
-        monitor.Parar();
-        System.IO.File.Delete(armazenamento.ArquivoParquet);
-        repositorioParquet.InvalidarCache();
-
-        foreach (var pasta in new[] { armazenamento.PastaEntrada, armazenamento.PastaProcessados })
-        {
-            if (!Directory.Exists(pasta)) continue;
-
-            foreach (var arquivo in Directory.GetFiles(pasta, "*.txt"))
+            if (monitor.Atualizar().Ativa)
             {
-                System.IO.File.Delete(arquivo);
+                return BadRequest(new { mensagem = "Pare a simulação antes de limpar os dados." });
             }
-        }
 
-        return Ok(new { mensagem = "Base de dados e arquivos limpos com sucesso." });
-    }
+            using var processamento = trava.TentarBloquearProcessamento();
+            if (processamento is null)
+                return Conflict(new { mensagem = "ETL ocupado. Tente limpar novamente após o processamento." });
+
+            monitor.Parar();
+            System.IO.File.Delete(armazenamento.ArquivoParquet);
+            repositorioParquet.InvalidarCache();
+
+            foreach (var pasta in new[] { armazenamento.PastaEntrada, armazenamento.PastaProcessados })
+            {
+                if (!Directory.Exists(pasta)) continue;
+
+                foreach (var arquivo in Directory.GetFiles(pasta, "*.txt"))
+                {
+                    System.IO.File.Delete(arquivo);
+                }
+            }
+
+            return Ok(new { mensagem = "Base de dados e arquivos limpos com sucesso." });
+        });
 }

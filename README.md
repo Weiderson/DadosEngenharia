@@ -73,7 +73,7 @@ flowchart TD
 | **API & Monitor** | ASP.NET Core (.NET 10) + `Parquet.Net 6.1.0` | Máquina de estados autônoma (`MonitorSimulacao`), leitura colunar com snapshot em memória e cache por versão (`RepositorioParquet`), ETag, Brotli/Gzip, autenticação e CSRF |
 | **Frontend** | Angular 22 + Signals + Chart.js `4.6.3` (tree-shaken) + Lucide | Tela de login, página Sobre pública, cards, tabela e gráfico interativo de 30 leituras com linha de referência, desvio e formatação `pt-BR` |
 | **Proxy & Containers** | Docker Multi-Stage Linux + Docker Compose + Caddy 2 | Isolamento de rede (`network_mode: none` para Python), TLS/HTTPS, cookies `Secure`, healthchecks, `SIGTERM` e fuso `America/Sao_Paulo` |
-| **Testes** | xUnit (.NET) + Vitest (Angular) + Python (`unittest`/integração) | 42 testes unitários .NET (Windows + Linux), 28 testes Angular, 7 suítes Python locais e 1 suíte end-to-end Docker Linux (incluindo sessão real de 300 s) |
+| **Testes** | xUnit (.NET) + Vitest (Angular) + Python (`unittest`/integração) | 54 testes unitários .NET (Windows + Linux), 28 testes Angular, 7 suítes Python locais e 1 suíte end-to-end Docker Linux (incluindo sessão real de 300 s) |
 
 ---
 
@@ -199,10 +199,10 @@ python tests/teste_docker_linux.py
 
 | Suíte / Validação | Ambiente | Resultado medido |
 |---|---|---|
-| **xUnit .NET** (`DadosEngenharia.Server.Tests`) | Windows e Docker Linux (`net10.0`) | **42 / 42 aprovados** (`3 s` Win / `5 s` Linux) · `MonitorSimulacao` 100%, `HashSenha` 100%, `ServicoAutenticacao` 100%, `ConfiguracaoHttps` 100%, `LimitadorTentativasLogin` 95,5%, `RepositorioParquet` 90–100% |
-| **Vitest Angular** (`app`, `login`, `sobre`) | Windows (`Angular 22.3` / `Vitest 5.1`) | **28 / 28 aprovados** (incl. acessibilidade WCAG 2-A e cobertura LCOV) · build de produção com **0 warnings** |
-| **7 suítes Python locais** | Windows (dados e portas isolados) | **7 / 7 aprovadas** (segurança/CSRF/rate limit/cache, enriquecimento/quarentena, HTTPS, sincronização, travamento 20 s + 409, concorrência 60/60 Windows, painel otimizado) |
-| **Docker Linux end-to-end** (`teste_docker_linux.py`) | Docker `29.9.3 / linux` (homologação 28/12/2026 em `develop` `782e5a0`) | **Aprovado (`7 min 14 s`)** — 4 containers `healthy`, Caddy HTTPS, travas cross-container `.NET ↔ Python` (HTTP `409` e `TimeoutError` em `0,97 s`), **sessão real de `303,8 s`** (`450` registros, `150` TXT, `49` HTTP `200`, `1` HTTP `304`, `0` erros nas 50 leituras), retomada automática e persistência pós-restart ([relatório](Docs/Manual/2026-12-28-Homologacao-Docker-Linux.html)) |
+| **xUnit .NET** (`DadosEngenharia.Server.Tests`) | Windows e Docker Linux (`net10.0`) | **54 / 54 aprovados** (`3 s` Win / `5 s` Linux) · `UtilitarioHashCli` 100%, `SimulacaoController` 100%, `ConfiguracaoHttps` 100%, `MonitorSimulacao` 94,1%, `RepositorioParquet` 95,9%, `Program.cs` 92,1% |
+| **Vitest Angular** (`app`, `login`, `sobre`) | Windows (`Angular 22.3` / `Vitest 5.1`) | **28 / 28 aprovados** (LCOV `91,0%` linhas, incl. acessibilidade WCAG 2-A) · build de produção com **0 warnings** |
+| **7 suítes Python locais** | Windows e Linux (dados e portas isolados) | **7 / 7 aprovadas** (segurança/CSRF/rate limit/cache, enriquecimento/quarentena, HTTPS, sincronização, travamento 20 s + 409, concorrência 60/60 Windows, painel otimizado · cobertura `88%`) |
+| **Docker Linux end-to-end** (`teste_docker_linux.py`) | Docker Linux (revalidado na Etapa 14 em 28/12/2026) | **Aprovado (`7 min 57 s`)** — 4 containers `healthy`, Caddy HTTPS, travas cross-container `.NET ↔ Python` (HTTP `409` e `TimeoutError` em `1,03 s`), **sessão real de `304,1 s`** (`450` registros, `150` TXT, `49` HTTP `200`, `1` HTTP `304`, `0` erros nas 50 leituras), retomada automática e persistência pós-restart ([relatório](Docs/Manual/2026-12-28-Homologacao-Docker-Linux.html)) |
 | **Auditoria de dependências e segredos** | NuGet + npm + `pip-audit` + Gitleaks | **0 vulnerabilidades** (NuGet, npm, Python) · **0 segredos reais** no histórico |
 
 ### Consumo de recursos medido no Docker Linux (4 containers · amostras locais)
@@ -238,12 +238,12 @@ Medido em processos isolados via `python tests/teste_painel_otimizado.py --bench
 - [x] Segurança completa (cookie `HttpOnly`/`SameSite=Strict`/`Secure`, PBKDF2 220k OWASP, CSRF nativo + `sid`, rate limit `429`, proteção anti-cache compartilhado, `AllowedHosts` e `ProxyReverso`).
 - [x] Dashboard Angular 22 + Chart.js responsivo (`320 px`, `390 px`, desktop), localização `pt-BR`, tela de login e página Sobre pública.
 - [x] Dockerfiles multi-stage Linux com hardening de cadeia de suprimentos (`npm ci --ignore-scripts`, CLI Angular local sem `npx`, `pip --require-hashes --only-binary :all:`, `/app` somente leitura sob `root:root`), `compose.yaml`, Caddy HTTPS e validação Linux completa (incluindo sessão real de 300 s).
-- [x] Suíte de testes automatizados (42 xUnit .NET + 28 Vitest Angular com cobertura LCOV + 7 suítes Python locais com cobertura XML + 1 suíte end-to-end Docker Linux).
-- [x] Integração contínua no **GitHub Actions** (`.github/workflows/ci.yml` e `.github/workflows/homologacao-completa.yml`), homologação Docker Linux (rápida em PR e 300 s reais em `main`/manual) e regras de proteção ativas no GitHub para `develop` (`Protecao-develop`) e `main` (`Protecao-main`), com check obrigatório `CI · Portão de Qualidade` validado em PRs de código e PR documental.
+- [x] Suíte de testes automatizados (54 xUnit .NET + 28 Vitest Angular com cobertura LCOV + 7 suítes Python locais com cobertura XML + 1 suíte end-to-end Docker Linux).
+- [x] Integração contínua no **GitHub Actions** (`.github/workflows/ci.yml`, `.github/workflows/homologacao-completa.yml` e `.github/workflows/validar-origem-main.yml`), análise via CI no **SonarQube Cloud** com importação das três coberturas e Quality Gate ativo na `main`, homologação Docker Linux (rápida em PR e 300 s reais em `main`/manual) e regras de proteção ativas no GitHub para `develop` (`Protecao-develop`) e `main` (`Protecao-main`).
 
 ### Planejado (ainda não implementado ou pendente de ativação)
-- [ ] **Migração do SonarQube Cloud para GitHub Actions e primeiro PR `develop → main`:** desativar *Automatic Analysis* no SonarQube Cloud, cadastrar `SONAR_TOKEN` no GitHub e validar a importação das coberturas (.NET, Angular e Python) e o Quality Gate no primeiro PR interno de `develop` para `main`.
-- [ ] **Publicação no GHCR e deploy controlado na AWS EC2:** publicação das imagens Docker por digest imutável no GHCR, avaliação de capacidade (RAM, swap e disco) na instância de destino e implantação com aprovação manual na AWS.
+- [ ] **Fechamento da governança de CI na `main`:** incluir `CI · Validar origem da branch` como segundo check obrigatório na regra `Protecao-main` e configurar *GitHub Environments* (`homologacao` e `producao`).
+- [ ] **Publicação no GHCR e deploy controlado na AWS EC2:** resolver pendências P0 de prontidão AWS (separação `.env` × `.env.docker`, healthcheck do Caddy para domínio real, rotação de logs), publicar imagens Docker por digest imutável no GHCR, medir capacidade real de 24 h na instância de destino e implantar com aprovação manual na AWS.
 - [ ] **Histórico persistente de eventos:** `IRepositorioEventos` com provedor local (**SQLite**) e opção gerenciada em nuvem (**Amazon DynamoDB**).
 - [ ] **Relatórios assíncronos serverless na AWS:** exportação de Parquet por simulação para **Amazon S3** e geração de relatórios estatísticos via **AWS Lambda** (e avaliação futura de SNS, Glue e Athena).
 

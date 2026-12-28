@@ -33,33 +33,8 @@ if (indiceHealthcheck >= 0)
 // Utilitário CLI para gerar hash PBKDF2-SHA512 sem armazenar senhas em texto puro no repositório.
 if (args.Contains("--gerar-hash", StringComparer.Ordinal))
 {
-    string? senha;
-    if (Console.IsInputRedirected)
-    {
-        senha = Console.In.ReadLine();
-    }
-    else
-    {
-        Console.Error.Write("Informe a senha para gerar o hash: ");
-        var chars = new List<char>();
-        while (true)
-        {
-            var tecla = Console.ReadKey(intercept: true);
-            if (tecla.Key == ConsoleKey.Enter) { Console.Error.WriteLine(); break; }
-            if (tecla.Key == ConsoleKey.Backspace && chars.Count > 0) { chars.RemoveAt(chars.Count - 1); continue; }
-            if (!char.IsControl(tecla.KeyChar)) chars.Add(tecla.KeyChar);
-        }
-        senha = new string(chars.ToArray());
-    }
-
-    if (string.IsNullOrEmpty(senha))
-    {
-        Console.Error.WriteLine("Senha vazia. Operação cancelada.");
-        Environment.ExitCode = 1;
-        return;
-    }
-
-    Console.WriteLine(HashSenha.Gerar(senha));
+    Environment.ExitCode = await UtilitarioHashCli.ExecutarAsync(
+        Console.In, Console.Out, Console.Error, Console.IsInputRedirected);
     return;
 }
 
@@ -262,4 +237,4 @@ if (!app.Services.GetRequiredService<ServicoAutenticacao>().PossuiUsuariosValido
 }
 armazenamento.GarantirPastaBase();
 
-app.Run();
+await app.RunAsync();
