@@ -34,7 +34,7 @@
 
   <div class="banner">
     <b>Implementado vs. Planejado</b>
-    <p>Pipeline ETL, API .NET 10 otimizada, autenticação/CSRF, dashboard Angular 22, Docker Compose Linux, workflows GitHub Actions, integração SonarQube Cloud e <b>70 testes unitários</b> (42 xUnit .NET + 28 Vitest Angular) + <b>7 suítes Python</b> estão implementados e validados localmente e na branch <code>develop</code>. Ativação de <code>SONAR_TOKEN</code> na <code>main</code>, publicação no GHCR, deploy na EC2, histórico de eventos (SQLite/DynamoDB) e relatórios S3 + Lambda seguem planejados.</p>
+    <p>Pipeline ETL, API .NET 10 otimizada, autenticação/CSRF, dashboard Angular 22, Docker Compose Linux, workflows GitHub Actions, proteções ativas das branches <code>develop</code> (<code>Protecao-develop</code>) e <code>main</code> (<code>Protecao-main</code>) e <b>70 testes unitários</b> (42 xUnit .NET + 28 Vitest Angular) + <b>7 suítes Python</b> estão implementados e validados. Migração da análise automática do SonarQube Cloud para GitHub Actions, primeiro PR <code>develop → main</code>, publicação no GHCR, avaliação e deploy na EC2, histórico de eventos (SQLite/DynamoDB) e relatórios S3 + Lambda seguem pendentes.</p>
   </div>
 
   <div class="grid">
@@ -57,9 +57,9 @@
     <a class="tile" href="03-GitHub-Actions.html">
       <div class="tag">Guia 03 ↗</div>
       <b>GitHub Actions, SonarQube Cloud e GHCR</b>
-      <p>Proteção da <code>develop</code>, testes antes do merge, Quality Gate do SonarQube e publicação planejada no GHCR.</p>
+      <p>Proteções ativas de <code>develop</code> e <code>main</code> (<code>Protecao-develop</code> e <code>Protecao-main</code>), testes na CI, SonarQube e roadmap de GHCR.</p>
       <small>7 seções · Fluxogramas SVG</small>
-      <div hidden><div>Protecao-develop rulesets protecao de branches force push revisao GitHub Actions ci.yml homologacao-completa.yml SonarQube Cloud Quality Gate Portao de Qualidade ci-status GHCR main develop feature fix pull request homologacao producao digest aprovacao manual EC2 .gitleaksignore ConfiguracaoHttps PR 1.</div></div>
+      <div hidden><div>Protecao-develop Protecao-main rulesets protecao de branches force push revisao resolver conversas merge squash GitHub Actions ci.yml homologacao-completa.yml SonarQube Cloud Quality Gate Portao de Qualidade ci-status GHCR main develop feature fix pull request homologacao producao digest aprovacao manual EC2 .gitleaksignore ConfiguracaoHttps PR 1.</div></div>
     </a>
 
     <a class="tile" href="03-SonarQube-Cloud.html">
