@@ -53,7 +53,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
+          python -m pip install --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
 
       - name: Executar validação Docker Linux completa (sessão real de 300 s)
         shell: bash

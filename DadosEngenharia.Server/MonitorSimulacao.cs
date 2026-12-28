@@ -23,8 +23,7 @@ public sealed class MonitorSimulacao(ArmazenamentoDados armazenamento, ILogger<M
         {
             try
             {
-                using var trava = TravaDados.Adquirir(Pasta, ct);
-                Atualizar();
+                TravaDados.Executar(Pasta, _ => Atualizar(), ct);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

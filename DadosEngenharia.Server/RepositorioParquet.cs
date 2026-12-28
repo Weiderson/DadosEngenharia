@@ -169,12 +169,10 @@ public sealed class RepositorioParquet(ArmazenamentoDados armazenamento)
         }
     }
 
-    private FileStream AbrirVersao(CancellationToken ct)
-    {
-        using var trava = TravaDados.Adquirir(armazenamento.PastaBase, ct);
-        return new FileStream(armazenamento.ArquivoParquet, FileMode.Open, FileAccess.Read,
-            FileShare.ReadWrite | FileShare.Delete, 4096, useAsync: true);
-    }
+    private FileStream AbrirVersao(CancellationToken ct) =>
+        TravaDados.Executar(armazenamento.PastaBase, _ =>
+            new FileStream(armazenamento.ArquivoParquet, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete, 4096, useAsync: true), ct);
 
     private static EntityTagHeaderValue CriarETagVersao(VersaoArquivo versao) =>
         new($"\"{versao.Ticks:x}-{versao.Tamanho:x}\"", isWeak: true);

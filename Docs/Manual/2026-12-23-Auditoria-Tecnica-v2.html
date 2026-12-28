@@ -1509,9 +1509,44 @@
       </ul>
     </section>
 
+    <!-- 25. EVIDÊNCIAS DAS ETAPAS 12 E 13 -->
+    <section id="s25">
+      <h2>25. Evidências das Etapas 12 e 13 — Cobertura no SonarQube Cloud e Proteção de Origem da <code>main</code></h2>
+      <ul>
+        <li><b>Etapa 12 (PRs #6 e #7 · Quality Gate e cobertura):</b> concluída a migração do SonarQube Cloud de <em>Automatic Analysis</em> para GitHub Actions (<code>SONAR_TOKEN</code>). Após a primeira análise do PR #6 apontar 76,4% de cobertura em código novo (mínimo 80%), foram adicionados testes de inicialização real com <code>WebApplicationFactory</code> (<code>InicializacaoAplicacaoTests.cs</code>) e configurada <code>sonar.coverage.exclusions="tests/**,DadosEngenharia.client/src/**/*.spec.ts"</code> para não penalizar scripts de teste na conta de cobertura. O Quality Gate foi aprovado oficialmente na <code>main</code>.</li>
+        <li><b>Etapa 13 (PR #10 · <code>validar-origem-main.yml</code>):</b> implementado e integrado na <code>main</code> (commit <code>1098cee</code>, execução #21 aprovada) o workflow independente <code>CI · Validar origem da branch</code> (<code>permissions: {}</code>, sem checkout ou segredos), aceitando exclusivamente Pull Requests originados de <code>develop</code> do próprio repositório. Pendente apenas incluí-lo como segundo check obrigatório na ruleset <code>Protecao-main</code>.</li>
+      </ul>
+    </section>
+
+    <!-- 26. EVIDÊNCIAS DA ETAPA 14 -->
+    <section id="s26">
+      <h2>26. Evidências da Etapa 14 — Revisão dos 12 Avisos da Execução #21, Regressão Completa e Prontidão AWS</h2>
+      <p>Na branch isolada <code>fix/ci-warnings-security</code> (criada em worktree separado a partir de <code>origin/develop</code> <code>b1f9ad4</code>), foram inspecionadas todas as 12 anotações de aviso da execução #21 (<code>52360294684</code>, commit <code>1098cee</code>) sem silenciar regras (<code>NOSONAR</code>) nem reduzir critérios de qualidade:</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Grupo (Qtd.)</th><th>Arquivo / Regra</th><th>Correção ou justificativa técnica</th><th>Situação local</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Cache <code>pip</code> inexistente (2)</td><td><code>.github/workflows/ci.yml</code> (e <code>homologacao-completa.yml</code>)</td><td>Removido <code>--no-cache-dir</code> nos comandos <code>pip install</code> do runner (mantendo <code>--require-hashes --only-binary :all:</code> no CI e mantendo <code>--no-cache-dir</code> no <code>Scripts_ETL/Dockerfile</code>).</td><td><span class="badge st-ok">Validado (Linux: 15 arquivos em <code>~/.cache/pip</code>)</span></td></tr>
+            <tr><td>Operações assíncronas (5)</td><td><code>DadosEngenharia.Server/Program.cs</code> (<code>S6966</code>)</td><td>CLI <code>--gerar-hash</code> extraído para <code>UtilitarioHashCli.cs</code> com <code>ReadLineAsync</code>, <code>WriteAsync</code> e <code>WriteLineAsync</code>; <code>app.Run()</code> alterado para <code>await app.RunAsync()</code>.</td><td><span class="badge st-ok">Corrigido · 0 avisos (100% linhas em <code>UtilitarioHashCli</code>)</span></td></tr>
+            <tr><td>Liberação de travas (2)</td><td><code>DadosEngenharia.Server/TravaDados.cs</code> (<code>S2222</code>)</td><td>Refatorado <code>TravaDados.Adquirir</code> para <code>TravaDados.Executar(...)</code> com <code>SemaphoreSlim.Wait</code>/<code>Release</code> em <code>try/finally</code> no mesmo método; compilação única no job <code>sonarqube-cloud</code>.</td><td><span class="badge st-ok">Corrigido · 0 avisos (3 novos testes em <code>TravaDadosTests</code>)</span></td></tr>
+            <tr><td>Cookies <code>HttpOnly</code> (2) e <code>Secure</code> (1)</td><td><code>DadosEngenharia.Server/Seguranca/ValidarCsrfAttribute.cs:47</code> (<code>S3330</code>, <code>S2092</code>)</td><td><b>Comportamento intencional documentado:</b> refere-se exclusivamente ao cookie <code>XSRF-TOKEN</code> legível pelo <code>withXsrfConfiguration</code> do Angular (<code>HttpOnly = false</code>; <code>Secure = true</code> em produção/HTTPS e condicional em HTTP local). Os cookies <code>DadosEngenharia.Sessao</code> e <code>DadosEngenharia.Antiforgery</code> permanecem estritamente <code>HttpOnly = true</code>, <code>SameSite = Strict</code> e <code>SecurePolicy = Always</code> em produção.</td><td><span class="badge st-info">Mantido sem <code>NOSONAR</code> · validado em teste</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><b>Regressão completa local (Etapa 14):</b> build .NET Debug e Release (<b>0 avisos, 0 erros</b>); <b>54/54 xUnit</b> no Windows (3 s) e no Docker Linux (5 s, OpenCover <code>75,16%</code> linhas / <code>56,6%</code> branches global; <code>UtilitarioHashCli.cs</code> e <code>SimulacaoController.cs</code> com <b>100%</b>); <b>0 vulnerabilidades</b> em NuGet, npm e <code>pip-audit</code>; <b>28/28 Vitest Angular</b> (LCOV <code>91,0%</code> linhas) + build de produção (<code>365,70 kB</code>, 0 warnings); <b>7/7 suítes Python</b> (cobertura <code>88%</code>); <code>actionlint</code> com <b>0 erros</b> nos 3 workflows.</li>
+        <li><b>Benchmark 129.600 linhas revalidado:</b> <code>/api/registrosparquet/painel</code> manteve <b>10,55 KB</b> bruto / <b>1,38 KB</b> gzip (vs 27,24 MB / 3,07 MB legado), <code>warm_switch_avg_ms = 3,69 ms</code>, <code>etag_304_avg_ms = 2,33 ms</code> e redução de 62,9% de CPU.</li>
+        <li><b>Homologação Docker Linux completa (300 s reais):</b> aprovada em <b>304,1 s</b> com <b>450 registros</b>, <b>150 TXT</b>, <b>49 HTTP 200</b>, <b>1 HTTP 304</b>, <b>0 erros HTTP</b>, <b>170,48 MiB</b> RAM em repouso / <b>205,97 MiB</b> em carga, travas cross-container (HTTP 409 e <code>TimeoutError</code> em 1,03 s), retomada automática e persistência pós-restart.</li>
+        <li><b>Navegador real (1280×800, 390×844 e 320×640):</b> 0 erros de console e 0 overflow horizontal de página; <code>/#/sobre</code> público, login inválido (401), Visitante (somente leitura), Operador (iniciar, gráfico com referência/desvio, troca de sensor, parar e limpar) validados. Observado achado menor em redimensionamento dinâmico para <code>320×640</code> (atributo HTML <code>width</code> do <code>&lt;canvas&gt;</code> permaneceu <code>1158</code> enquanto o CSS encolheu para <code>215 px</code>).</li>
+        <li><b>Prontidão AWS (preliminar):</b> mapeadas pendências P0 antes do primeiro deploy (separação <code>.env</code> de interpolação × <code>.env.docker</code> de segredos, parametrização do <code>Host: localhost</code> no healthcheck do Caddy, override de portas 80/443 ou rede compartilhada, medição real de 24 h na EC2 e configuração de AWS Budgets/Security Group/IMDSv2) e P1 (rotação de logs, limites de recursos, expurgo de <code>processados/</code> e <code>quarentena/</code>, headers HSTS/CSP e publicação GHCR por digest).</li>
+      </ul>
+    </section>
+
     <footer>
       <a href="index.html">← Central de manuais</a>
-      <span>Auditoria técnica + Etapas 1 a 11.3 · 28 dez 2026 · Evidências preservadas</span>
+      <span>Auditoria técnica + Etapas 1 a 14 · 28 dez 2026 · Evidências preservadas</span>
     </footer>
   </div>
 </main>
