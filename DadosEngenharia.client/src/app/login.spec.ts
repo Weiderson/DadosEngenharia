@@ -115,4 +115,32 @@ describe('Login e guarda de autenticação', () => {
     expect(destino instanceof UrlTree).toBe(true);
     expect(router.serializeUrl(destino as UrlTree)).toBe('/entrar');
   });
+
+  it('associa explicitamente labels e campos de login com ids únicos por instância (WCAG 2-A)', () => {
+    configurar();
+    http.expectOne('/api/auth/sessao').flush({ autenticado: false, usuario: null, nomeExibicao: null, perfil: null });
+
+    const el = fixture.nativeElement as HTMLElement;
+    const usuarioInput = el.querySelector<HTMLInputElement>('input[name="usuario"]');
+    const senhaInput = el.querySelector<HTMLInputElement>('input[name="senha"]');
+    const usuarioLabel = el.querySelector<HTMLLabelElement>(`label[for="${usuarioInput?.id}"]`);
+    const senhaLabel = el.querySelector<HTMLLabelElement>(`label[for="${senhaInput?.id}"]`);
+
+    expect(usuarioInput?.id).toMatch(/^login-usuario-\d+$/);
+    expect(senhaInput?.id).toMatch(/^login-senha-\d+$/);
+    expect(usuarioLabel?.control).toBe(usuarioInput);
+    expect(senhaLabel?.control).toBe(senhaInput);
+
+    const segundaInstancia = TestBed.createComponent(Login);
+    try {
+      segundaInstancia.detectChanges();
+      http.expectOne('/api/auth/sessao').flush({ autenticado: false, usuario: null, nomeExibicao: null, perfil: null });
+      const outroUsuario = segundaInstancia.nativeElement.querySelector('input[name="usuario"]') as HTMLInputElement;
+      const outraSenha = segundaInstancia.nativeElement.querySelector('input[name="senha"]') as HTMLInputElement;
+      expect(outroUsuario.id).not.toBe(usuarioInput!.id);
+      expect(outraSenha.id).not.toBe(senhaInput!.id);
+    } finally {
+      segundaInstancia.destroy();
+    }
+  });
 });

@@ -6,8 +6,8 @@ body{margin:auto;max-width:850px;padding:24px;background:#f5f8fc;color:#162e48;f
 </style>
 <nav><a href="03-GitHub-Actions.html">← GitHub Actions</a><a href="../Etapas-Desenvolvimento.html">Planejamento</a></nav>
 <h1>Da alteração ao ambiente de produção</h1>
-<p><strong>Proposta planejada · I-01 CI/CD</strong> — Validar o DadosEngenharia em containers temporários no GitHub Actions antes de autorizar a implantação na instância EC2 de produção.</p>
-<section><h2>Fluxo de entrega proposto</h2>
+<p><strong>CI, Homologação Docker e proteções de branches ativos (28/12/2026) · Sonar via Actions, GHCR e EC2 pendentes</strong> — O pipeline em <code>.github/workflows/ci.yml</code> e <code>.github/workflows/homologacao-completa.yml</code> e as regras <code>Protecao-develop</code> e <code>Protecao-main</code> já protegem o repositório no GitHub. A migração do SonarQube da análise automática para o GitHub Actions, a publicação no GHCR e a implantação na EC2 permanecem como próximas etapas.</p>
+<section><h2>Fluxo de entrega (CI + Homologação + SonarQube ativos · GHCR/EC2 planejados)</h2>
 <style>@media(max-width:540px){body{padding:8px}section{padding:8px}.diagrama{overflow-x:auto}.diagrama svg{min-width:475px}}summary{cursor:pointer;color:#1659a4}</style>
 <div class="diagrama">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1150" role="img" aria-labelledby="titulo-fluxo" style="display:block;width:100%;max-width:600px;margin:auto;font:17px system-ui;fill:#183450;text-anchor:middle">
@@ -47,9 +47,11 @@ body{margin:auto;max-width:850px;padding:24px;background:#f5f8fc;color:#162e48;f
 <li><div>Aprovação manual para produção<small>Sem aprovação, a implantação aguarda.</small></div></li>
 <li><div class="prod"><b>Produção · AWS EC2</b><small>Usar as mesmas imagens por digest, sem recompilar. Validar a saúde dos serviços e manter a versão anterior para reversão.</small></div></li>
 </ol></details></section>
-<section><h2>Ambientes e branches</h2>
-<p>Usar GitHub Environments separados para homologação e produção, cada um com suas próprias configurações e credenciais. A homologação dura apenas durante o teste e dispensa uma segunda instância permanente.</p>
-<p>Usar <b>feature/*</b> para funcionalidades, <b>fix/*</b> para correções, <b>develop</b> para integração e <b>main</b> para versões de produção. Correções urgentes em <b>hotfix/*</b> partem de main, passam pelas validações e retornam também a develop.</p>
-<h2>Metas propostas para código novo</h2>
-<p>Cobertura mínima de <b>80%</b>, duplicação máxima de <b>3%</b>, nenhum bug ou vulnerabilidade nova e <b>100%</b> dos pontos sensíveis de segurança revisados. Analisar C#, TypeScript e Python. Acompanhar também complexidade e manutenibilidade.</p>
-<p>Antes de ativar as regras, verificar a disponibilidade de análises de branches, bloqueios, aprovações e custos conforme o plano e a visibilidade do repositório. Confirmar a capacidade da EC2 e o uso do Caddy compartilhado antes da implantação.</p></section></html>
+<section><h2>Ambientes, proteção de branches e checks</h2>
+<p>Configurar <b>GitHub Environments</b> separados: <code>homologacao</code> (associado a <code>develop</code>/<code>main</code> para homologação temporária sem custo de segunda instância) e <code>producao</code> (restrito à <code>main</code> com aprovação manual obrigatória para o futuro deploy na EC2).</p>
+<p><b>Proteções ativas em 28/12/2026:</b> as regras <code>Protecao-develop</code> (homologação · Merge e Squash · sem bloqueio por conversas abertas) e <code>Protecao-main</code> (produção · apenas Merge · resolução obrigatória de conversas) exigem Pull Request, branch atualizada e o check consolidado <code>CI · Portão de Qualidade</code> emitido pelo GitHub Actions, com 0 aprovações para viabilizar o desenvolvimento individual e lista de exceções vazia (<a href="03-GitHub-Actions.html#protecao-develop">ver tabela comparativa completa</a>).</p>
+<p>No plano gratuito do SonarQube Cloud (<code>Weiderson_DadosEngenharia</code> / organização <code>weiderson</code>), a análise ainda opera em modo automático (<em>Automatic Analysis</em>); após desativá-la e cadastrar <code>SONAR_TOKEN</code>, a análise via CI com cobertura C#, TypeScript e Python passará a rodar na <code>main</code> e em PRs internos para <code>main</code>.</p>
+<p>Usar <b>feature/*</b> para funcionalidades, <b>fix/*</b> para correções, <b>ci/*</b> para automação, <b>develop</b> para integração e <b>main</b> para versões de produção. Correções urgentes em <b>hotfix/*</b> partem de main, passam pelas validações e retornam também a develop.</p>
+<h2>Metas para código novo e cobertura importada</h2>
+<p>Cobertura mínima de <b>80%</b>, duplicação máxima de <b>3%</b>, nenhum bug ou vulnerabilidade nova e <b>100%</b> dos pontos sensíveis de segurança revisados. O workflow importa relatórios reais de <b>C#</b> (<code>OpenCover</code>), <b>TypeScript</b> (<code>LCOV</code>) e <b>Python</b> (<code>Cobertura XML</code>) sem excluir código de negócio.</p>
+<p>Publicação de imagens no GHCR por digest e implantação na EC2 permanecem planejadas para a próxima etapa, após ativação do <code>SONAR_TOKEN</code> no PR de <code>develop</code> para <code>main</code> e medição de capacidade na instância de destino.</p></section></html>

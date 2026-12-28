@@ -9,14 +9,14 @@ Para visão geral, arquitetura completa, execução via Docker Compose e configu
 Execute a partir desta pasta (`DadosEngenharia.client/`):
 
 ```bash
-# Instalar dependências reproduzíveis
-npm ci
+# Instalar dependências reproduzíveis sem scripts de ciclo de vida
+npm ci --ignore-scripts --no-audit --no-fund
 
-# Executar os 26 testes unitários (Vitest)
-npx ng test --watch=false
+# Executar os 28 testes unitários (Vitest) usando o CLI local
+./node_modules/.bin/ng test --watch=false
 
 # Compilar build de produção
-npx ng build --configuration production
+./node_modules/.bin/ng build --configuration production
 
 # Auditar vulnerabilidades npm
 npm audit

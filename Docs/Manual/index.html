@@ -25,16 +25,16 @@
 </header>
 <main class="home">
   <div class="hero">
-    <div class="tag">Documentação Técnica · v2.0.0 · 24 dez 2026</div>
+    <div class="tag">Documentação Técnica · v2.0.0 · 28 dez 2026</div>
     <h1>Central de manuais</h1>
-    <p>Arquitetura, pipeline ETL (Polars + NumPy + Parquet), heartbeats, segurança, Docker Compose Linux, testes automatizados e planejamento CI/CD e AWS do DadosEngenharia.</p>
+    <p>Arquitetura, pipeline ETL (Polars, NumPy e Parquet), heartbeats, segurança, Docker Compose Linux, testes automatizados, CI no GitHub Actions, SonarQube Cloud e evolução planejada na AWS.</p>
     <input type="search" id="find" aria-label="Buscar nos guias" placeholder="Buscar por assunto ou comando">
-    <span id="info" aria-live="polite">10 guias</span>
+    <span id="info" aria-live="polite">13 guias</span>
   </div>
 
   <div class="banner">
     <b>Implementado vs. Planejado</b>
-    <p>Pipeline ETL, API .NET 10 otimizada, autenticação/CSRF, dashboard Angular 22, Docker Compose Linux e 65 testes unitários + 8 suítes Python estão implementados e validados. GitHub Actions, SonarQube Cloud, GHCR, EC2, histórico de eventos (SQLite/DynamoDB) e S3/Lambda permanecem documentados como evolução planejada.</p>
+    <p>Pipeline ETL, API .NET 10 otimizada, autenticação/CSRF, dashboard Angular 22, Docker Compose Linux, workflows GitHub Actions, proteções ativas das branches <code>develop</code> (<code>Protecao-develop</code>) e <code>main</code> (<code>Protecao-main</code>) e <b>70 testes unitários</b> (42 xUnit .NET + 28 Vitest Angular) + <b>7 suítes Python</b> estão implementados e validados. Migração da análise automática do SonarQube Cloud para GitHub Actions, primeiro PR <code>develop → main</code>, publicação no GHCR, avaliação e deploy na EC2, histórico de eventos (SQLite/DynamoDB) e relatórios S3 + Lambda seguem pendentes.</p>
   </div>
 
   <div class="grid">
@@ -56,10 +56,26 @@
 
     <a class="tile" href="03-GitHub-Actions.html">
       <div class="tag">Guia 03 ↗</div>
-      <b>GitHub Actions, SonarQube e GHCR</b>
-      <p>Fluxo planejado de CI/CD em main e develop com Quality Gate, publicação de imagens por digest e homologação em Docker.</p>
-      <small>5 seções · Fluxograma colorido</small>
-      <div hidden><div>GitHub Actions SonarQube Cloud Quality Gate GHCR main develop feature fix pull request homologacao producao digest aprovacao manual EC2.</div></div>
+      <b>GitHub Actions, SonarQube Cloud e GHCR</b>
+      <p>Proteções ativas de <code>develop</code> e <code>main</code> (<code>Protecao-develop</code> e <code>Protecao-main</code>), testes na CI, SonarQube e roadmap de GHCR.</p>
+      <small>7 seções · Fluxogramas SVG</small>
+      <div hidden><div>Protecao-develop Protecao-main rulesets protecao de branches force push revisao resolver conversas merge squash GitHub Actions ci.yml homologacao-completa.yml SonarQube Cloud Quality Gate Portao de Qualidade ci-status GHCR main develop feature fix pull request homologacao producao digest aprovacao manual EC2 .gitleaksignore ConfiguracaoHttps PR 1.</div></div>
+    </a>
+
+    <a class="tile" href="03-SonarQube-Cloud.html">
+      <div class="tag">Guia 03A ↗</div>
+      <b>SonarQube Cloud</b>
+      <p>Análise baseada em CI antes e depois do merge na <code>main</code>, importação de cobertura multi-linguagem e Quality Gate.</p>
+      <small>OpenCover · LCOV · Cobertura XML</small>
+      <div hidden><div>SonarQube Cloud Weiderson_DadosEngenharia weiderson SONAR_TOKEN Automatic Analysis SonarScanner OpenCover LCOV Cobertura XML Quality Gate main develop New Code Overall Code.</div></div>
+    </a>
+
+    <a class="tile" href="03-Ativacao-CI-Sonar.html">
+      <div class="tag">Guia 03B ↗</div>
+      <b>Ativação do CI e SonarQube Cloud</b>
+      <p>Fluxo de Pull Requests entre <code>develop</code> e <code>main</code>, investigação de falhas por job e checklist manual de configuração no GitHub.</p>
+      <small>SONAR_TOKEN · branch protection · Environments</small>
+      <div hidden><div>Ativacao CI Sonar checklist SONAR_TOKEN Automatic Analysis branch protection Environments homologacao producao PR develop main escopo somente_docs.</div></div>
     </a>
 
     <a class="tile" href="04-Deploy.html">
@@ -110,12 +126,19 @@
       <div hidden><div>Sincronizacao travamento 20s .simulacao.lock .processamento.lock HTTP 409 Windows Docker Linux heartbeat.</div></div>
     </a>
 
+    <a class="tile" href="2026-12-28-Homologacao-Docker-Linux.html">
+      <div class="tag">Relatório · 28 dez 2026 ↗</div>
+      <b>Homologação Docker Linux (300 s)</b>
+      <p>Sessão real de 303,8 s em <code>develop</code> (<code>782e5a0</code>): 450 registros, 150 TXT, 50 leituras sem erros e amostras locais de memória.</p>
+      <small>ETL · Caddy · retomada · capacidade da EC2</small>
+      <div hidden><div>Homologacao Docker Linux 28/12/2026 develop 782e5a0 303,8 450 registros 150 TXT 49 HTTP 200 1 HTTP 304 166,91 MiB 212,40 MiB retomada persistencia EC2.</div></div>
+    </a>
     <a class="tile" href="2026-12-23-Auditoria-Tecnica-v2.html">
-      <div class="tag">Relatório · 23–24 dez 2026 ↗</div>
+      <div class="tag">Relatório · 23–28 dez 2026 ↗</div>
       <b>Auditoria técnica v2</b>
-      <p>Revisão completa e correções das Etapas 1 a 9.1 (segurança A-03, benchmark 129.600 linhas, Docker Linux 300 s, 39 testes xUnit e preparação pública).</p>
-      <small>20 seções · Achados e testes</small>
-      <div hidden><div>Auditoria tecnica SOLID Clean Code A-01 A-02 A-03 M-01 M-02 M-03 M-04 M-05 M-06 M-07 B-01 B-06 I-01 I-02 I-03 xUnit Vitest Gitleaks pip-audit publicacao publica.</div></div>
+      <p>Revisão e evidências das Etapas 1 a 11.3 (segurança A-03, benchmark 129.600 linhas, Docker Linux 300 s, 42 xUnit, 28 Angular, CI e Sonar).</p>
+      <small>24 seções · Achados e testes</small>
+      <div hidden><div>Auditoria tecnica SOLID Clean Code A-01 A-02 A-03 M-01 M-02 M-03 M-04 M-05 M-06 M-07 B-01 B-06 I-01 I-02 I-03 42 xUnit 28 Vitest Gitleaks pip-audit publicacao publica SonarQube GitHub Actions.</div></div>
     </a>
   </div>
 
@@ -125,9 +148,9 @@
     <a href="Fluxos-ETL-Heartbeat.html">Fluxos ETL e Heartbeat (fundo claro)</a> ·
     <a href="../Guia.html">Scripts PowerShell no Windows</a> ·
     <a href="../fluxo-etl-dados-campo-v5.html">Fluxo ETL (histórico)</a> ·
-    <a href="../guia-angular-signals-telemetria.html">Angular e telemetria</a> ·
-    <a href="../guia-cancellationtoken-parquet.html">Leitura do Parquet</a> ·
-    <a href="../guia-heartbeat-e-deploy-ubuntu.html">Heartbeat e Ubuntu</a>
+    <a href="../guia-angular-signals-telemetria.html">Angular e telemetria (histórico)</a> ·
+    <a href="../guia-cancellationtoken-parquet.html">Leitura do Parquet (histórico)</a> ·
+    <a href="../guia-heartbeat-e-deploy-ubuntu.html">Heartbeat e Ubuntu (histórico)</a>
   </p>
 
   <script>

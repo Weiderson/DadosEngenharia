@@ -5,13 +5,17 @@
       <span class="dica-grafico">Clique em qualquer card acima ou escolha no seletor para alternar a curva</span>
     </div>
 
-    <select class="seletor-sensor"
-            [disabled]="!resumoSensores().length"
-            (change)="selecionar($any($event.target).value)">
-      @for (item of resumoSensores(); track chaveSerie(item)) {
-      <option [value]="chaveSerie(item)" [selected]="chaveSerie(item) === serieSelecionada()">{{ item.equipamento }} — {{ item.sensor }}</option>
-      }
-    </select>
+    <div class="seletor-grupo">
+      <label class="seletor-label" for="{{ seletorId }}">Sensor</label>
+      <select id="{{ seletorId }}"
+              class="seletor-sensor"
+              [disabled]="!resumoSensores().length"
+              (change)="selecionar($any($event.target).value)">
+        @for (item of resumoSensores(); track chaveSerie(item)) {
+        <option [value]="chaveSerie(item)" [selected]="chaveSerie(item) === serieSelecionada()">{{ item.equipamento }} — {{ item.sensor }}</option>
+        }
+      </select>
+    </div>
   </div>
 
   @if (ultimaLeitura(); as leitura) {

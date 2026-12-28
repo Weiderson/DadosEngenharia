@@ -30,10 +30,15 @@ import { AutenticacaoService } from './autenticacao.service';
   styleUrl: './login.css'
 })
 export class Login implements OnInit {
+  private static proximoId = 0;
+  private readonly instanciaId = ++Login.proximoId;
+
   readonly auth = inject(AutenticacaoService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
+  readonly usuarioId = `login-usuario-${this.instanciaId}`;
+  readonly senhaId = `login-senha-${this.instanciaId}`;
   usuario = '';
   senha = '';
   enviando = signal(false);

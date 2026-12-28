@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { App, PainelTelemetria, RegistroParquet } from './app';
 import { AutenticacaoService } from './autenticacao.service';
+import { GraficoTelemetria } from './grafico-telemetria';
 import { TelemetriaService } from './telemetria.service';
 import { vi } from 'vitest';
 
@@ -651,5 +652,46 @@ describe('Monitoramento da simulação', () => {
 
     expect(auth.autenticado()).toBe(false);
     expect(navSpy).toHaveBeenCalledWith(['/entrar'], { queryParams: { motivo: 'expirada' } });
+  });
+
+  it('associa explicitamente label e select do gráfico com id único por instância (WCAG 2-A)', () => {
+    responder(true, true);
+    const el = fixture.nativeElement as HTMLElement;
+    const select = el.querySelector<HTMLSelectElement>('select.seletor-sensor');
+    const label = el.querySelector<HTMLLabelElement>('label.seletor-label');
+
+    expect(select).not.toBeNull();
+    expect(label).not.toBeNull();
+    expect(select!.id).toMatch(/^seletor-sensor-\d+$/);
+    expect(label!.getAttribute('for')).toBe(select!.id);
+    expect(label!.control).toBe(select);
+    expect(label!.textContent?.trim()).toBe('Sensor');
+
+    // Valida unicidade de IDs com múltiplas instâncias simultâneas do componente
+    const instancia1 = TestBed.createComponent(GraficoTelemetria);
+    const instancia2 = TestBed.createComponent(GraficoTelemetria);
+    try {
+      for (const inst of [instancia1, instancia2]) {
+        inst.componentRef.setInput('resumoSensores', []);
+        inst.componentRef.setInput('serieSelecionada', '');
+        inst.componentRef.setInput('pontos', []);
+      }
+      instancia1.detectChanges();
+      instancia2.detectChanges();
+      const sel1 = instancia1.nativeElement.querySelector('select.seletor-sensor') as HTMLSelectElement;
+      const lbl1 = instancia1.nativeElement.querySelector('label.seletor-label') as HTMLLabelElement;
+      const sel2 = instancia2.nativeElement.querySelector('select.seletor-sensor') as HTMLSelectElement;
+      const lbl2 = instancia2.nativeElement.querySelector('label.seletor-label') as HTMLLabelElement;
+
+      expect(sel1.id).not.toBe(sel2.id);
+      expect(sel1.id).not.toBe(select!.id);
+      expect(lbl1.getAttribute('for')).toBe(sel1.id);
+      expect(lbl1.control).toBe(sel1);
+      expect(lbl2.getAttribute('for')).toBe(sel2.id);
+      expect(lbl2.control).toBe(sel2);
+    } finally {
+      instancia1.destroy();
+      instancia2.destroy();
+    }
   });
 });

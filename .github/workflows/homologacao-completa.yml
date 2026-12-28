@@ -1,0 +1,78 @@
+name: Homologação Docker Completa (300 s reais)
+
+on:
+  workflow_dispatch:
+    inputs:
+      sem_cache:
+        description: 'Reconstruir imagens Docker com --no-cache'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homologacao-completa-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: '3.13'
+
+jobs:
+  homologacao-300s:
+    name: Homologação Docker Linux · Sessão Completa de 300 s
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validar compose.yaml
+        run: docker compose config --quiet
+
+      - name: Construir imagens Docker (web e etl)
+        shell: bash
+        env:
+          SEM_CACHE: ${{ inputs.sem_cache }}
+        run: |
+          set -euo pipefail
+          if [ "$SEM_CACHE" = "true" ]; then
+            docker compose -p dadosengenharia_teste build --no-cache web etl
+          else
+            docker compose -p dadosengenharia_teste build web etl
+          fi
+
+      - name: Configurar Python 3.13 com cache pip
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: Scripts_ETL/requirements.txt
+
+      - name: Instalar dependências Python verificadas por hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
+
+      - name: Executar validação Docker Linux completa (sessão real de 300 s)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p TestResults/homologacao
+          python -u tests/teste_docker_linux.py | tee TestResults/homologacao/resultado-300s.log
+
+      - name: Publicar evidências da homologação completa
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: homologacao-docker-300s
+          path: TestResults/homologacao/resultado-300s.log
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Limpar containers, redes e volumes temporários
+        if: always()
+        shell: bash
+        run: |
+          docker compose -p dadosengenharia_teste down --volumes --remove-orphans || true
