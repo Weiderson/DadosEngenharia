@@ -232,11 +232,11 @@ Medido em processos isolados via `python tests/teste_painel_otimizado.py --bench
 - [x] Segurança completa (cookie `HttpOnly`/`SameSite=Strict`/`Secure`, PBKDF2 220k OWASP, CSRF nativo + `sid`, rate limit `429`, proteção anti-cache compartilhado, `AllowedHosts` e `ProxyReverso`).
 - [x] Dashboard Angular 22 + Chart.js responsivo (`320 px`, `390 px`, desktop), localização `pt-BR`, tela de login e página Sobre pública.
 - [x] Dockerfiles multi-stage Linux, `compose.yaml`, Caddy HTTPS e validação Linux completa (incluindo sessão real de 300 s).
-- [x] Suíte de testes automatizados (39 xUnit .NET + 26 Vitest Angular + 8 suítes Python).
+- [x] Suíte de testes automatizados (39 xUnit .NET + 26 Vitest Angular com cobertura LCOV + 8 suítes Python com cobertura XML).
+- [x] Integração contínua no **GitHub Actions** (`.github/workflows/ci.yml` e `.github/workflows/homologacao-completa.yml`), homologação Docker Linux (rápida em PR e 300 s reais em `main`/manual) e integração **SonarQube Cloud** (`Weiderson_DadosEngenharia` / organização `weiderson`) com cobertura C#, TypeScript e Python.
 
 ### Planejado (ainda não implementado)
-- [ ] **CI/CD no GitHub Actions + SonarQube Cloud + GHCR:** validação automática em PRs para `develop`/`main`, Quality Gate, publicação de imagens por digest no GHCR e homologação temporária em Docker.
-- [ ] **Implantação em AWS EC2 com Caddy compartilhado:** medição prévia sob carga na instância de destino e deploy controlado com aprovação manual.
+- [ ] **Publicação no GHCR e deploy controlado na AWS EC2:** publicação das imagens por digest imutável no GHCR, medição prévia sob carga na instância de destino e implantação com aprovação manual no GitHub Environment `producao`.
 - [ ] **Histórico persistente de eventos:** `IRepositorioEventos` com provedor local (**SQLite**) e opção gerenciada em nuvem (**Amazon DynamoDB**).
 - [ ] **Relatórios assíncronos serverless na AWS:** exportação de Parquet por simulação para **Amazon S3** e geração de relatórios estatísticos via **AWS Lambda** (e avaliação futura de SNS, Glue e Athena).
 
@@ -246,10 +246,11 @@ Medido em processos isolados via `python tests/teste_painel_otimizado.py --bench
 
 Os manuais detalhados em HTML estão disponíveis em [`Docs/Manual/index.html`](Docs/Manual/index.html):
 - [Arquitetura, Heartbeats e Segurança](Docs/Manual/01-Arquitetura.html)
+- [GitHub Actions, SonarQube Cloud e Proteção de Branches](Docs/Manual/03-GitHub-Actions.html)
 - [Docker Compose, Validação Linux e Deploy](Docs/Manual/04-Deploy.html)
 - [Simulação de Sensores e Enriquecimento](Docs/Manual/05-Simulacao-Sensores.html)
 - [Decisões Arquiteturais](Docs/Manual/06-Decisoes-Arquiteturais.html)
-- [Fluxo Planejado de Homologação e Produção](Docs/Manual/Fluxo-Homologacao-Producao.html)
+- [Fluxo de Homologação e Produção](Docs/Manual/Fluxo-Homologacao-Producao.html)
 - [Relatório de Auditoria Técnica Completa](Docs/Manual/2026-12-23-Auditoria-Tecnica-v2.html)
 - [Planejamento de Desenvolvimento](Docs/Etapas-Desenvolvimento.html)
 

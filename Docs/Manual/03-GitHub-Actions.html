@@ -30,14 +30,14 @@
 <main class="home">
   <div class="chapter">
     <div class="hero">
-      <div class="tag">Guia 03 / 07 · Planejamento CI/CD · 24 dez 2026</div>
-      <h1>GitHub Actions, SonarQube Cloud e GHCR</h1>
-      <p>Fluxo planejado para compilar, testar, analisar qualidade e publicar imagens fora da instância de produção, com duas branches permanentes (<code>main</code> e <code>develop</code>).</p>
+      <div class="tag">Guia 03 / 07 · CI/CD Implementado (Etapas 11 e 11.1) · 28 dez 2026</div>
+      <h1>GitHub Actions, SonarQube Cloud e GHCR</h1><section id="guia-sonarqube-cloud"><h2>SonarQube Cloud</h2><p>O PR interno para main avalia as altera&#231;&#245;es propostas. Depois do merge, uma nova an&#225;lise atualiza os indicadores da branch principal.</p><p><a href="03-SonarQube-Cloud.html">SonarQube Cloud &#183; an&#225;lise antes e depois do merge, cobertura e Quality Gate</a></p></section><p><a href="03-Ativacao-CI-Sonar.html">Etapa 11 &#183; Fluxo de PRs, GitHub Actions, SonarQube Cloud e checklist de ativa&#231;&#227;o</a></p>
+      <p>Pipeline de integração contínua implementada em <code>.github/workflows/ci.yml</code> e <code>.github/workflows/homologacao-completa.yml</code> para compilar, testar, coletar cobertura multi-linguagem, homologar em Docker Linux e analisar no SonarQube Cloud, com duas branches permanentes (<code>main</code> e <code>develop</code>). Publicação no GHCR e deploy na EC2 permanecem planejados.</p>
     </div>
 
     <section id="fluxo-entrega">
       <div class="fluxo-card">
-        <strong>Homologação e produção · Proposta planejada (workflows ainda não criados)</strong>
+        <strong>Homologação e produção · CI, Homologação Docker e SonarQube Cloud implementados (GHCR e EC2 planejados)</strong>
         <div class="fluxo-wrap">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1150" role="img" aria-labelledby="titulo-fluxo">
             <title id="titulo-fluxo">Do desenvolvimento à produção. Se a análise reprovar, corrigir o código na branch e repetir a validação.</title>
@@ -76,18 +76,67 @@ git diff --check</code></pre>
     </section>
 
     <section id="s1">
-      <h2>2. Validação contínua e SonarQube Cloud</h2>
-      <p>Plano para o workflow de CI em pull requests para <code>develop</code> e <code>main</code>: executar Gitleaks, <code>dotnet test DadosEngenharia.Server.Tests</code> com Cobertura (39 testes), <code>npm ci</code> + <code>ng test --watch=false</code> (26 testes) + <code>ng build</code> + <code>npm audit</code>, auditoria NuGet e <code>pip-audit</code>, suítes Python isoladas e análise no <strong>SonarQube Cloud</strong> com Quality Gate obrigatório.</p>
+      <h2>2. Workflows implementados e portão único de qualidade</h2>
+      <ul>
+        <li><b><code>.github/workflows/ci.yml</code> (CI · Qualidade, Segurança e Homologação):</b> dispara em <code>push</code> e <code>pull_request</code> para <code>develop</code> e <code>main</code>, além de execução manual (<code>workflow_dispatch</code> com opção de sessão real de 300 s).</li>
+        <li><b>Detecção de escopo sem travar checks:</b> o job <code>escopo</code> analisa o <code>git diff</code>; em alterações exclusivamente documentais (<code>Docs/</code>, <code>README.md</code>, <code>SECURITY.md</code> e <code>LICENSE</code>), os jobs pesados são pulados e o job consolidado <code>CI · Portão de Qualidade</code> (<code>ci-status</code>) aprova automaticamente sem deixar checks pendentes. Arquivos de configuração de segurança (como <code>.gitleaksignore</code>) disparam sempre a CI completa.</li>
+        <li><b>Jobs paralelos independentes:</b>
+          <ul>
+            <li><code>backend-dotnet</code>: .NET 10, cache NuGet, build Release, 39 testes xUnit com cobertura <code>OpenCover</code> e auditoria NuGet (direta e transitiva).</li>
+            <li><code>frontend-angular</code>: Node.js 24, cache npm, <code>npm ci --ignore-scripts</code>, <code>npm audit</code>, Vitest com cobertura <code>LCOV</code> (normalizada para a raiz) e build de produção com <code>./node_modules/.bin/ng</code> (sem <code>npx</code>).</li>
+            <li><code>python-etl</code>: Python 3.13, cache pip, instalação obrigatória com <code>--require-hashes --only-binary :all:</code> tanto para <code>Scripts_ETL/requirements.txt</code> quanto para as ferramentas auxiliares em <code>.github/requirements-ci-tools.txt</code> (sem fallbacks inseguros), <code>pip-audit --strict --require-hashes --disable-pip</code>, execução das <b>7 suítes Python no Linux</b> (com <code>pwsh</code> pré-instalado no runner para <code>teste_sincronizacao.py</code> e <code>dotnet dev-certs https</code> para <code>teste_https.py</code>) e geração de cobertura XML consolidada via <code>coverage.py</code> (<code>88%</code> em <code>Scripts_ETL/</code>).</li>
+            <li><code>docker-homologacao</code>: valida <code>compose.yaml</code>, constrói imagens <code>web</code> e <code>etl</code>, valida <code>UID 1654</code> e executa <code>tests/teste_docker_linux.py --pular-300s</code> em PRs (ou sessão completa de 300 s reais em <code>push</code> para <code>main</code> / <code>workflow_dispatch</code>), removendo containers/redes/volumes com <code>if: always()</code>.</li>
+          </ul>
+        </li>
+        <li><b><code>.github/workflows/homologacao-completa.yml</code>:</b> execução manual dedicada com build <code>--no-cache</code>, sessão completa de <b>300 segundos reais</b>, publicação do log de métricas como artefato e limpeza garantida com <code>if: always()</code>.</li>
+        <li><b>Compatibilidade Windows × Linux:</b> todas as 7 suítes automatizadas Python executam nativamente no runner Linux; apenas os scripts interativos de desenvolvimento local (<code>iniciar-app.ps1</code>, <code>Scripts_ETL/iniciar.ps1</code>) e a medição de memória WorkingSet no modo <code>--benchmark</code> de <code>teste_painel_otimizado.py</code> são específicos do Windows.</li>
+      </ul>
     </section>
 
     <section id="s2">
-      <h2>3. Publicação no GHCR e homologação temporária</h2>
-      <p>Os Dockerfiles multi-stage (<code>DadosEngenharia.Server/Dockerfile</code> e <code>Scripts_ETL/Dockerfile</code>) já foram validados no Linux. No pipeline planejado, após a integração em <code>develop</code>, as imagens <code>web</code> e <code>etl</code> serão publicadas no <strong>GHCR</strong> com tags vinculadas ao commit e digests imutáveis (<code>@sha256:...</code>), seguindo para homologação temporária com <code>compose.yaml</code> no próprio runner Linux.</p>
+      <h2>3. Ativação manual do SonarQube Cloud (plano gratuito)</h2>
+      <ol>
+        <li><b>Confirmar identificadores:</b> Project Key <code>Weiderson_DadosEngenharia</code> e Organization Key <code>weiderson</code> (visível na URL <code>https://sonarcloud.io/organizations/weiderson/projects</code> e em <em>Information</em> do projeto).</li>
+        <li><b>Desativar Automatic Analysis (obrigatório):</b> no SonarQube Cloud, acesse <em>Project → Administration → Analysis Method</em> e desative <strong>Automatic Analysis</strong>. A análise automática conflita com a análise baseada em CI via <code>SonarScanner for .NET</code>.</li>
+        <li><b>Gerar e cadastrar <code>SONAR_TOKEN</code>:</b> no SonarQube Cloud, gere um token em <em>My Account → Security → Generate Tokens</em>. No GitHub, acesse <em>Settings → Secrets and variables → Actions → New repository secret</em>, crie <code>SONAR_TOKEN</code> com esse valor e nunca o versione no repositório.</li>
+        <li><b>Escopo do job <code>sonarqube-cloud</code>:</b> roda apenas em <code>push</code> para <code>main</code>, em PRs internos destinados à <code>main</code> e em <code>workflow_dispatch</code> na <code>main</code> (respeitando o limite do plano gratuito e sem expor secrets em PRs de forks externos nem usar <code>pull_request_target</code>). Importa OpenCover (.NET), LCOV (Angular) e Cobertura XML (Python), e aguarda o Quality Gate com <code>sonar.qualitygate.wait=true</code>.</li>
+      </ol>
     </section>
 
     <section id="s3">
-      <h2>4. Promoção controlada para produção</h2>
-      <p>A promoção de <code>develop</code> para <code>main</code> exigirá pull request validado e aprovação manual no GitHub Environment de produção, reutilizando as mesmas imagens homologadas por digest — sem recompilar na instância EC2 e preservando a versão anterior para reversão rápida.</p>
+      <h2>4. Proteção de branches, checks obrigatórios e GitHub Environments</h2>
+      <ol>
+        <li><b>Checks obrigatórios (<code>develop</code> e <code>main</code>):</b> em <em>Settings → Branches → Add branch protection rule</em> (ou <em>Rulesets</em>), marque <em>Require status checks to pass before merging</em> e selecione <code>CI · Portão de Qualidade</code> (evitando bloqueios em PRs somente documentais) e, na <code>main</code>, opcionalmente <code>SonarQube Cloud (C#, TypeScript, Python e Quality Gate)</code> para PRs internos.</li>
+        <li><b>Regras recomendadas para <code>main</code> e <code>develop</code>:</b> exigir Pull Request antes do merge, bloquear <em>force-push</em> e exclusão de branch, exigir branch atualizada antes do merge e habilitar cancelamento automático de execuções obsoletas (já configurado em <code>concurrency</code>).</li>
+        <li><b>GitHub Environments (<code>homologacao</code> e <code>producao</code>):</b> em <em>Settings → Environments</em>, criar <code>homologacao</code> (restrito a <code>develop</code> e <code>main</code>, para validações isoladas) e <code>producao</code> (restrito exclusivamente à branch <code>main</code>, com <em>Required reviewers</em> ativado para aprovação manual antes de qualquer deploy futuro na EC2).</li>
+        <li><b>Tratamento de falhas e reexecução:</b> em falhas transitórias de rede ou runner, utilize <em>Re-run failed jobs</em> na aba <em>Actions</em>; em falhas de código, testes ou Quality Gate, corrija na branch de origem e envie novo commit (a execução anterior do PR é cancelada automaticamente). Para revalidar 300 s reais sem alterar código, acione <em>Actions → Homologação Docker Completa → Run workflow</em>.</li>
+      </ol>
+    </section>
+
+    <section id="s4">
+      <h2>5. Próxima etapa planejada: GHCR e produção na EC2</h2>
+      <p>A publicação das imagens <code>web</code> e <code>etl</code> no <strong>GHCR</strong> (com digests imutáveis <code>@sha256:...</code>) e a promoção controlada para a instância EC2 de produção com aprovação manual permanecem planejadas para etapa posterior, reutilizando o fluxo já validado em <code>compose.yaml</code> e <code>04-Deploy.html</code>.</p>
+    </section>
+
+    <section id="s5">
+      <h2>6. Incidente real do PR #1 (Etapa 11.1 · Diagnóstico e Correções)</h2>
+      <p>Na primeira execução real da pipeline no PR #1 (<code>ci/github-actions-sonar → develop</code>, run <code>52281360857</code>, commit <code>db4ba2e</code>), os jobs <code>escopo</code>, <code>backend-dotnet</code>, <code>frontend-angular</code> e <code>docker-homologacao</code> foram aprovados, <code>sonarqube-cloud</code> foi corretamente ignorado (<code>skipped</code> em PR para <code>develop</code>) e duas correções concretas foram identificadas e resolvidas:</p>
+      <ol>
+        <li><b>Condição de corrida Kestrel TLS no Linux (<code>tests/teste_https.py</code>, L75):</b>
+          <ul>
+            <li><b>Sintoma reproduzido:</b> em 15 execuções em container Linux <code>mcr.microsoft.com/dotnet/sdk:10.0</code>, o cenário Kestrel TLS falhou em <b>5 de 15</b> execuções recebendo <code>(200, None)</code> em vez de <code>(307, 'https://127.0.0.1:&lt;porta&gt;/api/auth/sessao')</code>.</li>
+            <li><b>Causa raiz confirmada:</b> o Kestrel abre o socket da primeira URL (<code>http://127.0.0.1:&lt;porta&gt;</code>) antes de concluir o carregamento do certificado <code>dev-certs</code> e registrar a segunda URL (<code>https://localhost:&lt;porta&gt;</code>) em <code>IServerAddressesFeature.Addresses</code> (<code>app.Urls</code>). Durante essa janela de milissegundos, <code>app.Urls.Any(u =&gt; u.StartsWith("https://"))</code> retornava <code>false</code>, pulando <code>UseHttpsRedirection()</code>.</li>
+            <li><b>Solução aplicada:</b> criada a classe <code>DadosEngenharia.Server/Seguranca/ConfiguracaoHttps.cs</code> (com 3 testes xUnit em <code>ConfiguracaoHttpsTests.cs</code>) para resolver antecipadamente a porta HTTPS explícita a partir de <code>HTTPS_PORT</code>, <code>ANCM_HTTPS_PORT</code>, <code>HTTPS_PORTS</code> e <code>--urls</code>/<code>ASPNETCORE_URLS</code> e registrá-la em <code>AddHttpsRedirection(o =&gt; o.HttpsPort = ...)</code> em <code>Program.cs</code>, preservando o fallback de <code>app.Urls</code> para porta dinâmica <code>:0</code>. Em <code>tests/teste_https.py</code>, todas as asserções foram preservadas com mensagens detalhadas e espera pela abertura da porta HTTPS quando <code>tls=True</code>. Revalidação no Linux: <b>0/15 falhas</b> mesmo sob disparo imediato na porta HTTP.</li>
+          </ul>
+        </li>
+        <li><b>Alertas de segurança do SonarQube Cloud nos workflows (3 ocorrências Medium):</b>
+          <ul>
+            <li><b>Causa:</b> ramos <code>else</code> sem <code>--require-hashes</code> em <code>.github/workflows/ci.yml</code> (L237 e L372) e <code>.github/workflows/homologacao-completa.yml</code> (L59), além da instalação sem hashes de <code>pip-audit</code> e <code>coverage</code>.</li>
+            <li><b>Solução aplicada:</b> incorporado seletivamente <code>Scripts_ETL/requirements.txt</code> travado com hashes SHA-256 do commit <code>1acb226</code> (sem merge da branch <code>fix/sonar-docker-security</code>), criado <code>.github/requirements-ci-tools.txt</code> (28 pacotes diretos e transitivos de <code>pip-audit==2.10.1</code> e <code>coverage==7.18.0</code> com hashes SHA-256 oficiais) e eliminados todos os fallbacks sem <code>--require-hashes --only-binary :all:</code>.</li>
+          </ul>
+        </li>
+        <li><b>Portão de Qualidade (<code>ci-status</code>):</b> confirmado que a reprovação de <code>CI · Portão de Qualidade</code> no PR #1 foi consequência direta da falha do job obrigatório <code>python-etl</code>, comprovando que o bloqueio de segurança funciona conforme esperado enquanto <code>sonarqube-cloud</code> permanece <code>skipped</code> em PRs para <code>develop</code>.</li>
+      </ol>
     </section>
 
     <footer><a href="index.html">Central</a> · <a href="04-Deploy.html">Docker, deploy e reversão →</a></footer>
