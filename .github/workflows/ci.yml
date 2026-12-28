@@ -79,7 +79,7 @@ jobs:
           echo "Arquivos alterados:"
           printf '%s\n' "$ARQUIVOS"
 
-          NAO_DOCS="$(printf '%s\n' "$ARQUIVOS" | grep -vE '^(Docs/|README\.md$|SECURITY\.md$|LICENSE$|\.gitleaksignore$)' || true)"
+          NAO_DOCS="$(printf '%s\n' "$ARQUIVOS" | grep -vE '^(Docs/|README\.md$|SECURITY\.md$|LICENSE$)' || true)"
 
           if [ -z "$NAO_DOCS" ]; then
             echo "codigo_alterado=false" >> "$GITHUB_OUTPUT"

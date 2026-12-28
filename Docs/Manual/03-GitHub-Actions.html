@@ -79,7 +79,7 @@ git diff --check</code></pre>
       <h2>2. Workflows implementados e portão único de qualidade</h2>
       <ul>
         <li><b><code>.github/workflows/ci.yml</code> (CI · Qualidade, Segurança e Homologação):</b> dispara em <code>push</code> e <code>pull_request</code> para <code>develop</code> e <code>main</code>, além de execução manual (<code>workflow_dispatch</code> com opção de sessão real de 300 s).</li>
-        <li><b>Detecção de escopo sem travar checks:</b> o job <code>escopo</code> analisa o <code>git diff</code>; em alterações exclusivamente documentais (<code>Docs/</code>, <code>*.md</code>, <code>LICENSE</code>, <code>.gitleaksignore</code>), os jobs pesados são pulados e o job consolidado <code>CI · Portão de Qualidade</code> (<code>ci-status</code>) aprova automaticamente sem deixar checks pendentes.</li>
+        <li><b>Detecção de escopo sem travar checks:</b> o job <code>escopo</code> analisa o <code>git diff</code>; em alterações exclusivamente documentais (<code>Docs/</code>, <code>README.md</code>, <code>SECURITY.md</code> e <code>LICENSE</code>), os jobs pesados são pulados e o job consolidado <code>CI · Portão de Qualidade</code> (<code>ci-status</code>) aprova automaticamente sem deixar checks pendentes. Arquivos de configuração de segurança (como <code>.gitleaksignore</code>) disparam sempre a CI completa.</li>
         <li><b>Jobs paralelos independentes:</b>
           <ul>
             <li><code>backend-dotnet</code>: .NET 10, cache NuGet, build Release, 39 testes xUnit com cobertura <code>OpenCover</code> e auditoria NuGet (direta e transitiva).</li>
