@@ -113,14 +113,19 @@ jobs:
           dotnet restore DadosEngenharia.Server/DadosEngenharia.Server.csproj -p:ApiOnly=true
           dotnet restore DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj
 
-      - name: Compilar API .NET em Release
-        run: dotnet build DadosEngenharia.Server/DadosEngenharia.Server.csproj -p:ApiOnly=true -c Release --no-restore
+      - name: Compilar API .NET e projeto de testes em Release
+        run: >-
+          dotnet msbuild DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj
+          -t:Build
+          -p:Configuration=Release
+          -clp:NoSummary
+          -nologo
 
       - name: Executar testes unitários xUnit com cobertura OpenCover
         run: |
           dotnet test DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj \
             -c Release \
-            --no-restore \
+            --no-build \
             --collect:"XPlat Code Coverage" \
             --results-directory TestResults/dotnet \
             -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
@@ -491,7 +496,11 @@ jobs:
 
           dotnet restore DadosEngenharia.Server/DadosEngenharia.Server.csproj -p:ApiOnly=true
           dotnet restore DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj
-          dotnet build DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj -c Release --no-restore --no-incremental
+          dotnet msbuild DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj \
+            -t:Rebuild \
+            -p:Configuration=Release \
+            -clp:NoSummary \
+            -nologo
           dotnet test DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj \
             -c Release \
             --no-build \
