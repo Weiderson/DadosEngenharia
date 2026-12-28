@@ -1544,9 +1544,21 @@
       </ul>
     </section>
 
+    <!-- 27. EVIDÊNCIAS DA ETAPA 15 -->
+    <section id="s27">
+      <h2>27. Evidências da Etapa 15 — Avisos Restantes e Duplicidade na Execução #25 (<code>4d9a713</code>)</h2>
+      <p>A execução #25 da <code>main</code> (run <code>52376469352</code>, commit <code>4d9a713</code>) confirmou o encerramento oficial dos 9 avisos corrigidos na Etapa 14 (cache <code>pip</code>, <code>S6966</code> e <code>S2222</code>), deixando apenas 3 avisos distintos no job <code>sonarqube-cloud</code>, impressos em duplicidade (6 anotações). Na branch isolada <code>fix/sonar-remaining-warnings</code>:</p>
+      <ul>
+        <li><b><code>DadosEngenharia.Server.Tests/HashSenhaTests.cs:52</code> (<code>S2699</code>):</b> adicionadas asserções explícitas e idiomáticas (<code>Record.Exception(...)</code> + <code>Assert.Null(...)</code>) validando que <code>EqualizarTempoVerificacao</code> executa sem lançar exceção para senha vazia e preenchida.</li>
+        <li><b><code>DadosEngenharia.Server/Seguranca/ValidarCsrfAttribute.cs:47</code> (<code>S3330</code> e <code>S2092</code>):</b> mantidos sem <code>NOSONAR</code> nem redução de segurança — <code>XSRF-TOKEN</code> transporta o <code>RequestToken</code> legível pelo <code>withXsrfConfiguration</code> do Angular (<code>HttpOnly = false</code>) e aplica <code>Secure = true</code> em produção e HTTPS (condicional apenas em HTTP loopback de desenvolvimento). Os cookies sensíveis <code>DadosEngenharia.Sessao</code> e <code>DadosEngenharia.Antiforgery</code> permanecem com <code>HttpOnly = true</code>, <code>SameSite = Strict</code> e <code>SecurePolicy = Always</code> em produção. Ampliadas as asserções de cookies em <code>InicializacaoAplicacaoTests.cs</code> para Development HTTP, Development HTTPS e Production HTTPS.</li>
+        <li><b>Duplicidade de avisos no GitHub Actions:</b> confirmado no log bruto da execução #25 que houve compilação única (<code>3 Warning(s)</code>), mas o <code>ConsoleLogger</code> do MSBuild repetiu os avisos após <code>Build succeeded.</code> e o <em>problem matcher</em> do <code>actions/setup-dotnet</code> criou duas anotações por diagnóstico. Validado em container Linux <code>.NET 10</code> que <code>dotnet build -clp:NoSummary</code> ainda repete o resumo (pois a CLI anexa <code>-clp:Summary</code>), enquanto <code>dotnet msbuild ... -clp:NoSummary -nologo</code> emite cada aviso exatamente uma vez. Aplicado em <code>backend-dotnet</code> e <code>sonarqube-cloud</code> de <code>.github/workflows/ci.yml</code>.</li>
+        <li><b>Regressão local completa:</b> build .NET Debug e Release (0 erros, 0 avisos); <b>54/54 xUnit</b> no Windows (4 s) e no Docker Linux via <code>dotnet msbuild -clp:NoSummary</code> + <code>dotnet test --no-build</code> (5 s); <b>28/28 Vitest Angular</b> + build de produção sem avisos + <code>npm audit</code> (0 vulnerabilidades); <b>7/7 suítes Python</b> + <code>pip-audit</code> (0 vulnerabilidades); homologação Docker Linux (<code>teste_docker_linux.py --pular-300s</code>: 4 containers <code>healthy</code>, Caddy HTTPS, cookies, CSRF, 409, timeout 1,38 s, retomada e persistência); <code>actionlint</code> (0 erros) e <code>git diff --check</code> (0 erros). Confirmação oficial pendente de execução no GitHub Actions e SonarQube Cloud.</li>
+      </ul>
+    </section>
+
     <footer>
       <a href="index.html">← Central de manuais</a>
-      <span>Auditoria técnica + Etapas 1 a 14 · 28 dez 2026 · Evidências preservadas</span>
+      <span>Auditoria técnica + Etapas 1 a 15 · 28 dez 2026 · Evidências preservadas</span>
     </footer>
   </div>
 </main>

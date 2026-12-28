@@ -98,6 +98,19 @@ public sealed class InicializacaoAplicacaoTests
         Assert.Contains("no-store", respostaEncaminhada.Headers.CacheControl?.ToString() ?? string.Empty);
         Assert.Contains("Cookie", respostaEncaminhada.Headers.Vary, StringComparer.OrdinalIgnoreCase);
 
+        var cookiesDevHttps = respostaEncaminhada.Headers.TryGetValues("Set-Cookie", out var valoresDevHttps)
+            ? valoresDevHttps.ToList()
+            : [];
+        var antiDevHttps = Assert.Single(cookiesDevHttps, c => c.StartsWith("DadosEngenharia.Antiforgery=", StringComparison.Ordinal));
+        Assert.Contains("httponly", antiDevHttps, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("secure", antiDevHttps, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=strict", antiDevHttps, StringComparison.OrdinalIgnoreCase);
+
+        var xsrfDevHttps = Assert.Single(cookiesDevHttps, c => c.StartsWith($"{CookiesCsrf.NomeCookieLegivel}=", StringComparison.Ordinal));
+        Assert.DoesNotContain("httponly", xsrfDevHttps, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("secure", xsrfDevHttps, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=strict", xsrfDevHttps, StringComparison.OrdinalIgnoreCase);
+
         using var reqHealth = new HttpRequestMessage(HttpMethod.Get, "/healthz");
         reqHealth.Headers.Add("X-Forwarded-Proto", "https");
         var respostaHealth = await cliente.SendAsync(reqHealth);
@@ -145,6 +158,19 @@ public sealed class InicializacaoAplicacaoTests
 
         var respostaSessao = await cliente.GetAsync("/api/auth/sessao");
         Assert.Equal(HttpStatusCode.OK, respostaSessao.StatusCode);
+
+        var cookiesDevHttp = respostaSessao.Headers.TryGetValues("Set-Cookie", out var valoresDevHttp)
+            ? valoresDevHttp.ToList()
+            : [];
+        var antiDevHttp = Assert.Single(cookiesDevHttp, c => c.StartsWith("DadosEngenharia.Antiforgery=", StringComparison.Ordinal));
+        Assert.Contains("httponly", antiDevHttp, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("secure", antiDevHttp, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=strict", antiDevHttp, StringComparison.OrdinalIgnoreCase);
+
+        var xsrfDevHttp = Assert.Single(cookiesDevHttp, c => c.StartsWith($"{CookiesCsrf.NomeCookieLegivel}=", StringComparison.Ordinal));
+        Assert.DoesNotContain("httponly", xsrfDevHttp, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("secure", xsrfDevHttp, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=strict", xsrfDevHttp, StringComparison.OrdinalIgnoreCase);
 
         var respostaStatus = await cliente.GetAsync("/api/simulacao/status");
         Assert.Equal(HttpStatusCode.Unauthorized, respostaStatus.StatusCode);
