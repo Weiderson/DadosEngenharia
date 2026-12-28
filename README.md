@@ -178,8 +178,11 @@ Acesse `https://localhost:8443/` (certificado interno do Caddy). Para parar pres
 # Testes unitários .NET (xUnit + TimeProvider, sem esperas reais)
 dotnet test DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj -c Release
 
-# Testes unitários Angular (Vitest)
-cd DadosEngenharia.client && npx ng test --watch=false
+# Testes unitários Angular (Vitest, usando o CLI local sem npx)
+cd DadosEngenharia.client && npm ci --ignore-scripts --no-audit --no-fund && ./node_modules/.bin/ng test --watch=false
+
+# Ambiente Python com verificação de wheels binários e hashes SHA-256
+pip install --no-cache-dir --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
 
 # Suítes Python isoladas (da raiz do repositório, após compilar a API)
 dotnet build DadosEngenharia.Server -p:ApiOnly=true -c Release
@@ -195,8 +198,8 @@ python tests/teste_docker_linux.py
 
 | Suíte / Validação | Ambiente | Resultado medido |
 |---|---|---|
-| **xUnit .NET** (`DadosEngenharia.Server.Tests`) | Windows e Docker Linux (`net10.0`) | **39 / 39 aprovados** (`3 s` Win / `5 s` Linux) · `MonitorSimulacao` 100%, `HashSenha` 100%, `ServicoAutenticacao` 100%, `LimitadorTentativasLogin` 95,5%, `RepositorioParquet` 90–100% |
-| **Vitest Angular** (`app`, `login`, `sobre`) | Windows (`Angular 22.3` / `Vitest 5.1`) | **26 / 26 aprovados** · build de produção com **0 warnings** |
+| **xUnit .NET** (`DadosEngenharia.Server.Tests`) | Windows e Docker Linux (`net10.0`) | **42 / 42 aprovados** (`3 s` Win / `5 s` Linux) · `MonitorSimulacao` 100%, `HashSenha` 100%, `ServicoAutenticacao` 100%, `ConfiguracaoHttps` 100%, `LimitadorTentativasLogin` 95,5%, `RepositorioParquet` 90–100% |
+| **Vitest Angular** (`app`, `login`, `sobre`) | Windows (`Angular 22.3` / `Vitest 5.1`) | **28 / 28 aprovados** (incl. acessibilidade WCAG 2-A e cobertura LCOV) · build de produção com **0 warnings** |
 | **7 suítes Python locais** | Windows (dados e portas isolados) | **7 / 7 aprovadas** (segurança/CSRF/rate limit/cache, enriquecimento/quarentena, HTTPS, sincronização, travamento 20 s + 409, concorrência 60/60 Windows, painel otimizado) |
 | **Docker Linux end-to-end** (`teste_docker_linux.py`) | Docker `29.9.3 / linux` (projeto isolado) | **Aprovado (`7 min 23 s`)** — 4 containers `healthy`, Caddy HTTPS, travas cross-container `.NET ↔ Python` (HTTP `409` e `TimeoutError`), SIGTERM (`0,36 s` / `0,51 s`), **sessão real de 300 s** (450 registros, 0 erros) e persistência pós-restart |
 | **Auditoria de dependências e segredos** | NuGet + npm + `pip-audit` + Gitleaks | **0 vulnerabilidades** (NuGet, npm, Python) · **0 segredos reais** no histórico |
@@ -231,8 +234,8 @@ Medido em processos isolados via `python tests/teste_painel_otimizado.py --bench
 - [x] API .NET 10 otimizada (`/painel`), cache por versão, ETag `304`, Brotli/Gzip e Data Protection persistente.
 - [x] Segurança completa (cookie `HttpOnly`/`SameSite=Strict`/`Secure`, PBKDF2 220k OWASP, CSRF nativo + `sid`, rate limit `429`, proteção anti-cache compartilhado, `AllowedHosts` e `ProxyReverso`).
 - [x] Dashboard Angular 22 + Chart.js responsivo (`320 px`, `390 px`, desktop), localização `pt-BR`, tela de login e página Sobre pública.
-- [x] Dockerfiles multi-stage Linux, `compose.yaml`, Caddy HTTPS e validação Linux completa (incluindo sessão real de 300 s).
-- [x] Suíte de testes automatizados (39 xUnit .NET + 26 Vitest Angular com cobertura LCOV + 8 suítes Python com cobertura XML).
+- [x] Dockerfiles multi-stage Linux com hardening de cadeia de suprimentos (`npm ci --ignore-scripts`, CLI Angular local sem `npx`, `pip --require-hashes --only-binary :all:`, `/app` somente leitura sob `root:root`), `compose.yaml`, Caddy HTTPS e validação Linux completa (incluindo sessão real de 300 s).
+- [x] Suíte de testes automatizados (42 xUnit .NET + 28 Vitest Angular com cobertura LCOV + 8 suítes Python com cobertura XML).
 - [x] Integração contínua no **GitHub Actions** (`.github/workflows/ci.yml` e `.github/workflows/homologacao-completa.yml`), homologação Docker Linux (rápida em PR e 300 s reais em `main`/manual) e integração **SonarQube Cloud** (`Weiderson_DadosEngenharia` / organização `weiderson`) com cobertura C#, TypeScript e Python.
 
 ### Planejado (ainda não implementado)

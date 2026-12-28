@@ -30,11 +30,14 @@ Chart.register(
   standalone: true
 })
 export class GraficoTelemetria implements OnDestroy {
+  private static proximoId = 0;
+
   resumoSensores = input.required<RegistroParquet[]>();
   serieSelecionada = input.required<string>();
   pontos = input.required<RegistroParquet[]>();
   serieAlterada = output<string>();
 
+  readonly seletorId = `seletor-sensor-${++GraficoTelemetria.proximoId}`;
   canvasGrafico = viewChild<ElementRef<HTMLCanvasElement>>('canvasGrafico');
 
   private graficoInstancia: Chart<'line', (number | null)[], string> | null = null;

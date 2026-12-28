@@ -99,6 +99,7 @@
   </table>
 </div>
 <div class="note"><b>Segurança de credenciais em <code>env_file</code>:</b> <code>compose.yaml</code> carrega <code>.env.docker</code> (fora do Git) com <code>format: raw</code>, evitando que cifrões <code>$</code> nos hashes <code>pbkdf2-sha512$220000$...</code> sejam interpretados como variáveis pelo Docker Compose.</div>
+<div class="note"><b>Hardening dos Dockerfiles (Etapa 10.1 · SonarQube Cloud):</b> o estágio Angular instala dependências com <code>npm ci --ignore-scripts --no-audit --no-fund</code> e executa o Angular CLI local (<code>./node_modules/.bin/ng build --configuration production</code>), eliminando execuções sob demanda com <code>npx</code>. O estágio Python instala exclusivamente wheels binários verificados por hash SHA-256 (<code>pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements.txt</code>), com dependências diretas e transitivas travadas (<code>numpy==2.5.5</code>, <code>polars==2.2.0</code>, <code>polars-runtime-32==2.2.0</code>). Nos dois containers finais, <code>/app</code> e <code>/opt/venv</code> pertencem a <code>root:root</code> sem permissão de escrita para o usuário não-root <code>1654</code> (scripts Python em <code>0444</code> e binários .NET em <code>u=rwX,go=rX</code>), preservando escrita apenas em <code>/var/dados_engenharia</code> (<code>770</code>) e <code>/var/dados_engenharia_chaves</code> (<code>700</code>).</div>
 </section>
 
 <section id="s1">
