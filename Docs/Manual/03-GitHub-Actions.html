@@ -33,10 +33,20 @@
 <main class="home">
   <div class="chapter">
     <div class="hero">
-      <div class="tag">Guia 03 / 07 · CI/CD Implementado (Etapas 11 e 11.1) · 28 dez 2026</div>
-      <h1>GitHub Actions, SonarQube Cloud e GHCR</h1><section id="guia-sonarqube-cloud"><h2>SonarQube Cloud</h2><p>O PR interno para main avalia as altera&#231;&#245;es propostas. Depois do merge, uma nova an&#225;lise atualiza os indicadores da branch principal.</p><p><a href="03-SonarQube-Cloud.html">SonarQube Cloud &#183; an&#225;lise antes e depois do merge, cobertura e Quality Gate</a></p></section><p><a href="03-Ativacao-CI-Sonar.html">Etapa 11 &#183; Fluxo de PRs, GitHub Actions, SonarQube Cloud e checklist de ativa&#231;&#227;o</a></p>
+      <div class="tag">Guia 03 / 07 · CI/CD Implementado (Etapas 11 a 11.3) · 28 dez 2026</div>
+      <h1>GitHub Actions, SonarQube Cloud e GHCR</h1>
       <p>Pipeline de integração contínua implementada em <code>.github/workflows/ci.yml</code> e <code>.github/workflows/homologacao-completa.yml</code> para compilar, testar, coletar cobertura multi-linguagem, homologar em Docker Linux e analisar no SonarQube Cloud, com duas branches permanentes (<code>main</code> e <code>develop</code>). Publicação no GHCR e deploy na EC2 permanecem planejados.</p>
+      <p style="margin-top:10px"><a href="03-SonarQube-Cloud.html">Guia 03A · SonarQube Cloud (análise antes/depois do merge e Quality Gate)</a> · <a href="03-Ativacao-CI-Sonar.html">Guia 03B · Fluxo de PRs e checklist de ativação</a></p>
     </div>
+
+    <section id="guia-sonarqube-cloud">
+      <h2>Estado atual da integração (Implementado × Validado × Pendente)</h2>
+      <ul>
+        <li><b>Implementado no código:</b> workflows <code>ci.yml</code> e <code>homologacao-completa.yml</code>, Actions fixadas por commit SHA, detecção de escopo documental (<code>escopo</code>), coleta de cobertura (.NET <code>OpenCover</code>, Angular <code>LCOV</code>, Python <code>Cobertura XML</code>), homologação Docker Linux isolada e job <code>sonarqube-cloud</code>.</li>
+        <li><b>Validado no GitHub Actions (<code>develop</code>):</b> PR #1 (<code>ci/github-actions-sonar</code>) e PR #2 (<code>fix/sonar-docker-security</code>) integrados em <code>develop</code> (<code>782e5a0</code>) com 42 testes xUnit, 28 testes Angular, 7 suítes Python e homologação Docker Linux aprovados.</li>
+        <li><b>Pendente de configuração externa:</b> cadastrar <code>SONAR_TOKEN</code> no GitHub, desativar <em>Automatic Analysis</em> no SonarQube Cloud, abrir o PR <code>develop → main</code> para validar a primeira análise via CI com cobertura multi-linguagem e aplicar regras de proteção de branch e <em>Environments</em>.</li>
+      </ul>
+    </section>
 
     <section id="fluxo-entrega">
       <div class="fluxo-card">
@@ -85,8 +95,8 @@ git diff --check</code></pre>
         <li><b>Detecção de escopo sem travar checks:</b> o job <code>escopo</code> analisa o <code>git diff</code>; em alterações exclusivamente documentais (<code>Docs/</code>, <code>README.md</code>, <code>SECURITY.md</code> e <code>LICENSE</code>), os jobs pesados são pulados e o job consolidado <code>CI · Portão de Qualidade</code> (<code>ci-status</code>) aprova automaticamente sem deixar checks pendentes. Arquivos de configuração de segurança (como <code>.gitleaksignore</code>) disparam sempre a CI completa.</li>
         <li><b>Jobs paralelos independentes:</b>
           <ul>
-            <li><code>backend-dotnet</code>: .NET 10, cache NuGet, build Release, 39 testes xUnit com cobertura <code>OpenCover</code> e auditoria NuGet (direta e transitiva).</li>
-            <li><code>frontend-angular</code>: Node.js 24, cache npm, <code>npm ci --ignore-scripts</code>, <code>npm audit</code>, Vitest com cobertura <code>LCOV</code> (normalizada para a raiz) e build de produção com <code>./node_modules/.bin/ng</code> (sem <code>npx</code>).</li>
+            <li><code>backend-dotnet</code>: .NET 10, cache NuGet, build Release, 42 testes xUnit com cobertura <code>OpenCover</code> e auditoria NuGet (direta e transitiva).</li>
+            <li><code>frontend-angular</code>: Node.js 24, cache npm, <code>npm ci --ignore-scripts</code>, <code>npm audit</code>, 28 testes Vitest com cobertura <code>LCOV</code> (normalizada para a raiz) e build de produção com <code>./node_modules/.bin/ng</code> (sem <code>npx</code>).</li>
             <li><code>python-etl</code>: Python 3.13, cache pip, instalação obrigatória com <code>--require-hashes --only-binary :all:</code> tanto para <code>Scripts_ETL/requirements.txt</code> quanto para as ferramentas auxiliares em <code>.github/requirements-ci-tools.txt</code> (sem fallbacks inseguros), <code>pip-audit --strict --require-hashes --disable-pip</code>, execução das <b>7 suítes Python no Linux</b> (com <code>pwsh</code> pré-instalado no runner para <code>teste_sincronizacao.py</code> e <code>dotnet dev-certs https</code> para <code>teste_https.py</code>) e geração de cobertura XML consolidada via <code>coverage.py</code> (<code>88%</code> em <code>Scripts_ETL/</code>).</li>
             <li><code>docker-homologacao</code>: valida <code>compose.yaml</code>, constrói imagens <code>web</code> e <code>etl</code>, valida <code>UID 1654</code> e executa <code>tests/teste_docker_linux.py --pular-300s</code> em PRs (ou sessão completa de 300 s reais em <code>push</code> para <code>main</code> / <code>workflow_dispatch</code>), removendo containers/redes/volumes com <code>if: always()</code>.</li>
           </ul>

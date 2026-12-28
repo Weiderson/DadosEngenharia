@@ -1442,7 +1442,7 @@
       <ul>
         <li><b>Documentação pública e segurança:</b> criados <code>README.md</code> (com fluxogramas Mermaid, benchmark 129.600 linhas, resultados reais e 3 capturas reais em <code>Docs/Manual/assets/capturas/</code>), <code>SECURITY.md</code> e <code>.gitleaksignore</code> (restrito aos 2 falsos positivos individualmente confirmados).</li>
         <li><b>Higienização e HTMLs corrigidos:</b> removidos detalhes operacionais de outro projeto, notas de créditos/faturamento e caminhos absolutos locais dos manuais públicos; corrigidos <code>03-GitHub-Actions.html</code>, <code>Etapas-Desenvolvimento.html</code> e <code>Docs/Guia.html</code> (1 único <code>&lt;!doctype html&gt;</code> válido, preservando todos os fluxogramas SVG coloridos com caixas, setas e losango Quality Gate).</li>
-        <li><b>Configuração e dependências:</b> <code>Scripts_ETL/requirements.txt</code> fixado em <code>polars==2.2.0</code> e <code>numpy==2.5.5</code> (<code>pip-audit</code> com 0 vulnerabilidades); <code>cli.analytics: false</code> em <code>angular.json</code>; <code>DadosEngenharia.client/README.md</code> atualizado; <code>.gitignore</code> e <code>.dockerignore</code> reforçados (incluindo <code>.agents/</code>, <code>TestResults/</code>, <code>coverage/</code>, <code>.pytest_cache/</code>).</li>
+        <li><b>Configuração e dependências:</b> <code>Scripts_ETL/requirements.txt</code> fixado em <code>polars==2.2.0</code> e <code>numpy==2.5.5</code> (<code>pip-audit</code> com 0 vulnerabilidades); <code>cli.analytics: false</code> em <code>angular.json</code>; <code>DadosEngenharia.client/README.md</code> atualizado; <code>.gitignore</code> e <code>.dockerignore</code> reforçados (incluindo arquivos locais de apoio, <code>TestResults/</code>, <code>coverage/</code> e <code>.pytest_cache/</code>).</li>
       </ul>
     </section>
 
@@ -1511,7 +1511,7 @@
 
     <footer>
       <a href="index.html">← Central de manuais</a>
-      <span>Auditoria técnica + Etapas 1 a 11.3 · 28 dez 2026 · Sem commit, push ou deploy</span>
+      <span>Auditoria técnica + Etapas 1 a 11.3 · 28 dez 2026 · Evidências preservadas</span>
     </footer>
   </div>
 </main>

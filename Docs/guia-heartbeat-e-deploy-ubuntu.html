@@ -25,6 +25,10 @@
     <h1>Monitoramento de Heartbeat &amp; Deploy no Ubuntu (Lightsail)</h1>
     <p class="subtitle">Sintonia fina da detecção de status offline na interface e configuração de serviços systemd em produção.</p>
 
+    <div class="card" style="border-left:4px solid var(--warn)">
+      <strong>Documento histórico (fase inicial · systemd/Lightsail):</strong> a implementação atual substituiu o arquivo único <code>servico.online</code> por dois heartbeats independentes (<code>coletor.online</code> e <code>processador.online</code>, tolerância de 10 s monitorada por <code>MonitorSimulacao</code>) e adotou containers Docker Linux (<code>compose.yaml</code> + Caddy) em vez de serviços <code>systemd</code> no Lightsail. Consulte <a href="Manual/01-Arquitetura.html" style="color:var(--accent)">Guia 01 · Arquitetura</a>, <a href="Manual/04-Deploy.html" style="color:var(--accent)">Guia 04 · Docker e Deploy</a> e <a href="Manual/index.html" style="color:var(--accent)">Central de manuais</a>.
+    </div>
+
     <div class="card">
       <h2>1. Por que o aviso "Coletor de dados offline" demora alguns segundos?</h2>
       <p>A detecção de queda do coletor depende da soma de duas janelas de tempo independentes entre o backend e o frontend:</p>

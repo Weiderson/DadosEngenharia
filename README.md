@@ -1,6 +1,6 @@
-# DadosEngenharia — Plataforma de Telemetria Industrial, ETL e Observabilidade
+# DadosEngenharia — Telemetria Industrial, ETL e Observabilidade
 
-Aplicação full-stack de **engenharia de dados e telemetria industrial** que demonstra um pipeline completo de ponta a ponta — da geração de medições de sensores industriais ao enriquecimento tabular em **Polars + NumPy**, persistência colunar em **Apache Parquet**, consulta otimizada via **ASP.NET Core (.NET 10)** protegida por autenticação e CSRF, até visualização interativa em **Angular 22 + Chart.js** servida por **Caddy HTTPS** em containers **Docker Linux**.
+Aplicação full-stack de **engenharia de dados e telemetria industrial**. O sistema coleta medições de sensores industriais, enriquece e consolida os dados com **Polars + NumPy** em **Apache Parquet**, expõe uma API **ASP.NET Core (.NET 10)** com autenticação por cookie e CSRF e apresenta os gráficos em **Angular 22 + Chart.js** atrás de **Caddy HTTPS** em containers **Docker Linux**.
 
 > **Nota de transparência:** A fonte de dados atual é um simulador configurável de sensores (`Scripts_ETL/sensores.json`) com curvas senoidais e ruído gaussiano via NumPy. Todos os números de benchmark, cobertura e consumo de recursos abaixo foram medidos diretamente em execuções reais isoladas neste repositório.
 
@@ -73,7 +73,7 @@ flowchart TD
 | **API & Monitor** | ASP.NET Core (.NET 10) + `Parquet.Net 6.1.0` | Máquina de estados autônoma (`MonitorSimulacao`), leitura colunar com snapshot em memória e cache por versão (`RepositorioParquet`), ETag, Brotli/Gzip, autenticação e CSRF |
 | **Frontend** | Angular 22 + Signals + Chart.js `4.6.3` (tree-shaken) + Lucide | Tela de login, página Sobre pública, cards, tabela e gráfico interativo de 30 leituras com linha de referência, desvio e formatação `pt-BR` |
 | **Proxy & Containers** | Docker Multi-Stage Linux + Docker Compose + Caddy 2 | Isolamento de rede (`network_mode: none` para Python), TLS/HTTPS, cookies `Secure`, healthchecks, `SIGTERM` e fuso `America/Sao_Paulo` |
-| **Testes** | xUnit (.NET) + Vitest (Angular) + Python (`unittest`/integração) | 39 testes unitários .NET (Windows + Linux), 26 testes Angular, 7 suítes Python locais e 1 suíte end-to-end Docker Linux (incluindo sessão real de 300 s) |
+| **Testes** | xUnit (.NET) + Vitest (Angular) + Python (`unittest`/integração) | 42 testes unitários .NET (Windows + Linux), 28 testes Angular, 7 suítes Python locais e 1 suíte end-to-end Docker Linux (incluindo sessão real de 300 s) |
 
 ---
 
@@ -184,7 +184,8 @@ cd DadosEngenharia.client && npm ci --ignore-scripts --no-audit --no-fund && ./n
 # Ambiente Python com verificação de wheels binários e hashes SHA-256
 pip install --no-cache-dir --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
 
-# Suítes Python isoladas (da raiz do repositório, após compilar a API)
+# Suítes Python isoladas (da raiz do repositório, após compilar a API em Debug e Release)
+dotnet build DadosEngenharia.Server -p:ApiOnly=true -c Debug
 dotnet build DadosEngenharia.Server -p:ApiOnly=true -c Release
 python tests/teste_seguranca.py
 python tests/teste_enriquecimento.py
@@ -201,13 +202,15 @@ python tests/teste_docker_linux.py
 | **xUnit .NET** (`DadosEngenharia.Server.Tests`) | Windows e Docker Linux (`net10.0`) | **42 / 42 aprovados** (`3 s` Win / `5 s` Linux) · `MonitorSimulacao` 100%, `HashSenha` 100%, `ServicoAutenticacao` 100%, `ConfiguracaoHttps` 100%, `LimitadorTentativasLogin` 95,5%, `RepositorioParquet` 90–100% |
 | **Vitest Angular** (`app`, `login`, `sobre`) | Windows (`Angular 22.3` / `Vitest 5.1`) | **28 / 28 aprovados** (incl. acessibilidade WCAG 2-A e cobertura LCOV) · build de produção com **0 warnings** |
 | **7 suítes Python locais** | Windows (dados e portas isolados) | **7 / 7 aprovadas** (segurança/CSRF/rate limit/cache, enriquecimento/quarentena, HTTPS, sincronização, travamento 20 s + 409, concorrência 60/60 Windows, painel otimizado) |
-| **Docker Linux end-to-end** (`teste_docker_linux.py`) | Docker `29.9.3 / linux` (projeto isolado) | **Aprovado (`7 min 23 s`)** — 4 containers `healthy`, Caddy HTTPS, travas cross-container `.NET ↔ Python` (HTTP `409` e `TimeoutError`), SIGTERM (`0,36 s` / `0,51 s`), **sessão real de 300 s** (450 registros, 0 erros) e persistência pós-restart |
+| **Docker Linux end-to-end** (`teste_docker_linux.py`) | Docker `29.9.3 / linux` (homologação 28/12/2026 em `develop` `782e5a0`) | **Aprovado (`7 min 14 s`)** — 4 containers `healthy`, Caddy HTTPS, travas cross-container `.NET ↔ Python` (HTTP `409` e `TimeoutError` em `0,97 s`), **sessão real de `303,8 s`** (`450` registros, `150` TXT, `49` HTTP `200`, `1` HTTP `304`, `0` erros nas 50 leituras), retomada automática e persistência pós-restart ([relatório](Docs/Manual/2026-12-28-Homologacao-Docker-Linux.html)) |
 | **Auditoria de dependências e segredos** | NuGet + npm + `pip-audit` + Gitleaks | **0 vulnerabilidades** (NuGet, npm, Python) · **0 segredos reais** no histórico |
 
-### Consumo de recursos medido no Docker Linux (4 containers)
+### Consumo de recursos medido no Docker Linux (4 containers · amostras locais)
 
-- **Repouso:** `111,09 MiB` RAM total (`web` 35,78 MiB, `coletor` 19,87 MiB, `etl` 39,99 MiB, `caddy` 15,45 MiB) · `87` PIDs.
-- **Carga ativa (sessão real de 300 s):** `165,85 MiB` RAM total (`web` 67,80 MiB, `coletor` 20,60 MiB, `etl` 60,00 MiB, `caddy` 17,45 MiB) · `160` PIDs · `640 KB` em `dados_telemetria` e `8,0 KB` em `dados_chaves`.
+Na homologação de **28/12/2026** (`develop`, commit `782e5a0`, após hardening dos Dockerfiles e correções do PR #2):
+- **Repouso:** `166,91 MiB` RAM total (`web` 73,87 MiB, `coletor` 31,48 MiB, `etl` 41,27 MiB, `caddy` 20,29 MiB).
+- **Carga ativa (sessão real de `303,8 s`):** `212,40 MiB` RAM total (`web` 106,70 MiB, `coletor` 20,35 MiB, `etl` 59,98 MiB, `caddy` 25,37 MiB) · `640 KiB` em `dados_telemetria` e `8 KiB` em `dados_chaves`.
+- *Observação:* esses números (assim como a amostra anterior da Etapa 6 em 24/12: `111,09 MiB` / `165,85 MiB`) foram medidos em Docker local e não substituem a medição real na instância EC2 compartilhada antes da produção ([detalhes](Docs/Manual/2026-12-28-Homologacao-Docker-Linux.html)).
 
 ---
 
@@ -235,8 +238,8 @@ Medido em processos isolados via `python tests/teste_painel_otimizado.py --bench
 - [x] Segurança completa (cookie `HttpOnly`/`SameSite=Strict`/`Secure`, PBKDF2 220k OWASP, CSRF nativo + `sid`, rate limit `429`, proteção anti-cache compartilhado, `AllowedHosts` e `ProxyReverso`).
 - [x] Dashboard Angular 22 + Chart.js responsivo (`320 px`, `390 px`, desktop), localização `pt-BR`, tela de login e página Sobre pública.
 - [x] Dockerfiles multi-stage Linux com hardening de cadeia de suprimentos (`npm ci --ignore-scripts`, CLI Angular local sem `npx`, `pip --require-hashes --only-binary :all:`, `/app` somente leitura sob `root:root`), `compose.yaml`, Caddy HTTPS e validação Linux completa (incluindo sessão real de 300 s).
-- [x] Suíte de testes automatizados (42 xUnit .NET + 28 Vitest Angular com cobertura LCOV + 8 suítes Python com cobertura XML).
-- [x] Integração contínua no **GitHub Actions** (`.github/workflows/ci.yml` e `.github/workflows/homologacao-completa.yml`), homologação Docker Linux (rápida em PR e 300 s reais em `main`/manual) e integração **SonarQube Cloud** (`Weiderson_DadosEngenharia` / organização `weiderson`) com cobertura C#, TypeScript e Python.
+- [x] Suíte de testes automatizados (42 xUnit .NET + 28 Vitest Angular com cobertura LCOV + 7 suítes Python locais com cobertura XML + 1 suíte end-to-end Docker Linux).
+- [x] Integração contínua no **GitHub Actions** (`.github/workflows/ci.yml` e `.github/workflows/homologacao-completa.yml`), homologação Docker Linux (rápida em PR e 300 s reais em `main`/manual) e job **SonarQube Cloud** (`Weiderson_DadosEngenharia` / organização `weiderson`) com cobertura C#, TypeScript e Python (validado em `develop` via PRs #1 e #2; ativação na `main` depende de `SONAR_TOKEN` e desativação de *Automatic Analysis*).
 
 ### Planejado (ainda não implementado)
 - [ ] **Publicação no GHCR e deploy controlado na AWS EC2:** publicação das imagens por digest imutável no GHCR, medição prévia sob carga na instância de destino e implantação com aprovação manual no GitHub Environment `producao`.
@@ -249,11 +252,16 @@ Medido em processos isolados via `python tests/teste_painel_otimizado.py --bench
 
 Os manuais detalhados em HTML estão disponíveis em [`Docs/Manual/index.html`](Docs/Manual/index.html):
 - [Arquitetura, Heartbeats e Segurança](Docs/Manual/01-Arquitetura.html)
+- [Capacidade da EC2](Docs/Manual/02-Capacidade-EC2.html)
 - [GitHub Actions, SonarQube Cloud e Proteção de Branches](Docs/Manual/03-GitHub-Actions.html)
+- [SonarQube Cloud · Análise, Cobertura e Quality Gate](Docs/Manual/03-SonarQube-Cloud.html)
+- [Ativação do CI e Checklist no GitHub](Docs/Manual/03-Ativacao-CI-Sonar.html)
 - [Docker Compose, Validação Linux e Deploy](Docs/Manual/04-Deploy.html)
 - [Simulação de Sensores e Enriquecimento](Docs/Manual/05-Simulacao-Sensores.html)
 - [Decisões Arquiteturais](Docs/Manual/06-Decisoes-Arquiteturais.html)
+- [Infraestrutura e Serviços AWS](Docs/Manual/07-Servicos-AWS.html)
 - [Fluxo de Homologação e Produção](Docs/Manual/Fluxo-Homologacao-Producao.html)
+- [Homologação Docker Linux (28/12/2026)](Docs/Manual/2026-12-28-Homologacao-Docker-Linux.html)
 - [Relatório de Auditoria Técnica Completa](Docs/Manual/2026-12-23-Auditoria-Tecnica-v2.html)
 - [Planejamento de Desenvolvimento](Docs/Etapas-Desenvolvimento.html)
 

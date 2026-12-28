@@ -29,6 +29,10 @@
     <h1>Arquitetura Frontend Angular &amp; Controle de Simulação</h1>
     <p class="subtitle">Fluxo de inicialização modular, reatividade com Angular Signals e sincronização em tempo real com o backend .NET.</p>
 
+    <div class="card" style="border-left:4px solid var(--warn)">
+      <strong>Documento histórico (fase inicial):</strong> este guia registra a primeira versão do frontend (sessão de 180 s, <code>GET /api/registrosparquet</code> sem autenticação e componente único). A implementação atual usa sessão de 300 s com retomada automática, endpoint otimizado <code>/api/registrosparquet/painel</code>, autenticação por cookie + CSRF, Chart.js tree-shaken e componentes desacoplados. Consulte <a href="Manual/01-Arquitetura.html" style="color:var(--accent)">Guia 01 · Arquitetura</a> e <a href="Manual/index.html" style="color:var(--accent)">Central de manuais</a>.
+    </div>
+
     <div class="card">
       <h2>1. Cadeia de Inicialização do Angular (NgModule)</h2>
       <p>Nos templates integrados do Visual Studio com módulos, a renderização da tela inicial segue esta sequência:</p>

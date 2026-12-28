@@ -6,7 +6,7 @@ body{margin:auto;max-width:850px;padding:24px;background:#f5f8fc;color:#162e48;f
 </style>
 <nav><a href="03-GitHub-Actions.html">← GitHub Actions</a><a href="../Etapas-Desenvolvimento.html">Planejamento</a></nav>
 <h1>Da alteração ao ambiente de produção</h1>
-<p><strong>CI e Homologação implementados (Etapa 11) · GHCR e EC2 planejados</strong> — Validar o DadosEngenharia em containers temporários no GitHub Actions (<code>.github/workflows/ci.yml</code> e <code>.github/workflows/homologacao-completa.yml</code>) e no SonarQube Cloud antes de autorizar futuras implantações na instância EC2 de produção.</p>
+<p><strong>CI e Homologação implementados (Etapas 11 a 11.3) · GHCR e EC2 planejados</strong> — O pipeline em <code>.github/workflows/ci.yml</code> e <code>.github/workflows/homologacao-completa.yml</code> já roda no GitHub Actions na branch <code>develop</code> (PRs #1 e #2 aprovados), validando testes e containers Linux antes de promover alterações para a <code>main</code> e, em etapa futura, para a instância EC2 de produção.</p>
 <section><h2>Fluxo de entrega (CI + Homologação + SonarQube ativos · GHCR/EC2 planejados)</h2>
 <style>@media(max-width:540px){body{padding:8px}section{padding:8px}.diagrama{overflow-x:auto}.diagrama svg{min-width:475px}}summary{cursor:pointer;color:#1659a4}</style>
 <div class="diagrama">
@@ -53,4 +53,4 @@ body{margin:auto;max-width:850px;padding:24px;background:#f5f8fc;color:#162e48;f
 <p>Usar <b>feature/*</b> para funcionalidades, <b>fix/*</b> para correções, <b>ci/*</b> para automação, <b>develop</b> para integração e <b>main</b> para versões de produção. Correções urgentes em <b>hotfix/*</b> partem de main, passam pelas validações e retornam também a develop.</p>
 <h2>Metas para código novo e cobertura importada</h2>
 <p>Cobertura mínima de <b>80%</b>, duplicação máxima de <b>3%</b>, nenhum bug ou vulnerabilidade nova e <b>100%</b> dos pontos sensíveis de segurança revisados. O workflow importa relatórios reais de <b>C#</b> (<code>OpenCover</code>), <b>TypeScript</b> (<code>LCOV</code>) e <b>Python</b> (<code>Cobertura XML</code>) sem excluir código de negócio.</p>
-<p>Publicação de imagens no GHCR por digest e implantação na EC2 permanecem planejadas para a próxima etapa, após validação da execução real do pipeline no GitHub Actions e medição de capacidade na instância de destino.</p></section></html>
+<p>Publicação de imagens no GHCR por digest e implantação na EC2 permanecem planejadas para a próxima etapa, após ativação do <code>SONAR_TOKEN</code> no PR de <code>develop</code> para <code>main</code> e medição de capacidade na instância de destino.</p></section></html>
