@@ -198,8 +198,8 @@ python tests/teste_docker_linux.py
 
 | Suíte / Validação | Ambiente | Resultado medido |
 |---|---|---|
-| **xUnit .NET** (`DadosEngenharia.Server.Tests`) | Windows e Docker Linux (`net10.0`) | **39 / 39 aprovados** (`3 s` Win / `5 s` Linux) · `MonitorSimulacao` 100%, `HashSenha` 100%, `ServicoAutenticacao` 100%, `LimitadorTentativasLogin` 95,5%, `RepositorioParquet` 90–100% |
-| **Vitest Angular** (`app`, `login`, `sobre`) | Windows (`Angular 22.3` / `Vitest 5.1`) | **26 / 26 aprovados** · build de produção com **0 warnings** |
+| **xUnit .NET** (`DadosEngenharia.Server.Tests`) | Windows e Docker Linux (`net10.0`) | **42 / 42 aprovados** (`3 s` Win / `5 s` Linux) · `MonitorSimulacao` 100%, `HashSenha` 100%, `ServicoAutenticacao` 100%, `ConfiguracaoHttps` 100%, `LimitadorTentativasLogin` 95,5%, `RepositorioParquet` 90–100% |
+| **Vitest Angular** (`app`, `login`, `sobre`) | Windows (`Angular 22.3` / `Vitest 5.1`) | **28 / 28 aprovados** (incl. acessibilidade WCAG 2-A e cobertura LCOV) · build de produção com **0 warnings** |
 | **7 suítes Python locais** | Windows (dados e portas isolados) | **7 / 7 aprovadas** (segurança/CSRF/rate limit/cache, enriquecimento/quarentena, HTTPS, sincronização, travamento 20 s + 409, concorrência 60/60 Windows, painel otimizado) |
 | **Docker Linux end-to-end** (`teste_docker_linux.py`) | Docker `29.9.3 / linux` (projeto isolado) | **Aprovado (`7 min 23 s`)** — 4 containers `healthy`, Caddy HTTPS, travas cross-container `.NET ↔ Python` (HTTP `409` e `TimeoutError`), SIGTERM (`0,36 s` / `0,51 s`), **sessão real de 300 s** (450 registros, 0 erros) e persistência pós-restart |
 | **Auditoria de dependências e segredos** | NuGet + npm + `pip-audit` + Gitleaks | **0 vulnerabilidades** (NuGet, npm, Python) · **0 segredos reais** no histórico |
@@ -235,11 +235,11 @@ Medido em processos isolados via `python tests/teste_painel_otimizado.py --bench
 - [x] Segurança completa (cookie `HttpOnly`/`SameSite=Strict`/`Secure`, PBKDF2 220k OWASP, CSRF nativo + `sid`, rate limit `429`, proteção anti-cache compartilhado, `AllowedHosts` e `ProxyReverso`).
 - [x] Dashboard Angular 22 + Chart.js responsivo (`320 px`, `390 px`, desktop), localização `pt-BR`, tela de login e página Sobre pública.
 - [x] Dockerfiles multi-stage Linux com hardening de cadeia de suprimentos (`npm ci --ignore-scripts`, CLI Angular local sem `npx`, `pip --require-hashes --only-binary :all:`, `/app` somente leitura sob `root:root`), `compose.yaml`, Caddy HTTPS e validação Linux completa (incluindo sessão real de 300 s).
-- [x] Suíte de testes automatizados (39 xUnit .NET + 26 Vitest Angular + 8 suítes Python).
+- [x] Suíte de testes automatizados (42 xUnit .NET + 28 Vitest Angular com cobertura LCOV + 8 suítes Python com cobertura XML).
+- [x] Integração contínua no **GitHub Actions** (`.github/workflows/ci.yml` e `.github/workflows/homologacao-completa.yml`), homologação Docker Linux (rápida em PR e 300 s reais em `main`/manual) e integração **SonarQube Cloud** (`Weiderson_DadosEngenharia` / organização `weiderson`) com cobertura C#, TypeScript e Python.
 
 ### Planejado (ainda não implementado)
-- [ ] **CI/CD no GitHub Actions + SonarQube Cloud + GHCR:** validação automática em PRs para `develop`/`main`, Quality Gate, publicação de imagens por digest no GHCR e homologação temporária em Docker.
-- [ ] **Implantação em AWS EC2 com Caddy compartilhado:** medição prévia sob carga na instância de destino e deploy controlado com aprovação manual.
+- [ ] **Publicação no GHCR e deploy controlado na AWS EC2:** publicação das imagens por digest imutável no GHCR, medição prévia sob carga na instância de destino e implantação com aprovação manual no GitHub Environment `producao`.
 - [ ] **Histórico persistente de eventos:** `IRepositorioEventos` com provedor local (**SQLite**) e opção gerenciada em nuvem (**Amazon DynamoDB**).
 - [ ] **Relatórios assíncronos serverless na AWS:** exportação de Parquet por simulação para **Amazon S3** e geração de relatórios estatísticos via **AWS Lambda** (e avaliação futura de SNS, Glue e Athena).
 
@@ -249,10 +249,11 @@ Medido em processos isolados via `python tests/teste_painel_otimizado.py --bench
 
 Os manuais detalhados em HTML estão disponíveis em [`Docs/Manual/index.html`](Docs/Manual/index.html):
 - [Arquitetura, Heartbeats e Segurança](Docs/Manual/01-Arquitetura.html)
+- [GitHub Actions, SonarQube Cloud e Proteção de Branches](Docs/Manual/03-GitHub-Actions.html)
 - [Docker Compose, Validação Linux e Deploy](Docs/Manual/04-Deploy.html)
 - [Simulação de Sensores e Enriquecimento](Docs/Manual/05-Simulacao-Sensores.html)
 - [Decisões Arquiteturais](Docs/Manual/06-Decisoes-Arquiteturais.html)
-- [Fluxo Planejado de Homologação e Produção](Docs/Manual/Fluxo-Homologacao-Producao.html)
+- [Fluxo de Homologação e Produção](Docs/Manual/Fluxo-Homologacao-Producao.html)
 - [Relatório de Auditoria Técnica Completa](Docs/Manual/2026-12-23-Auditoria-Tecnica-v2.html)
 - [Planejamento de Desenvolvimento](Docs/Etapas-Desenvolvimento.html)
 

@@ -1,0 +1,563 @@
+name: CI · Qualidade, Segurança e Homologação
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+    inputs:
+      executar_sessao_300s:
+        description: 'Executar simulação completa de 300 s reais na homologação Docker'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_VERSION: '10.0.x'
+  NODE_VERSION: '24'
+  PYTHON_VERSION: '3.13'
+  JAVA_VERSION: '17'
+  SONAR_SCANNER_VERSION: '12.2.0'
+  SONAR_PROJECT_KEY: 'Weiderson_DadosEngenharia'
+  SONAR_ORGANIZATION: 'weiderson'
+
+jobs:
+  escopo:
+    name: Detectar escopo das alterações
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      codigo_alterado: ${{ steps.detectar.outputs.codigo_alterado }}
+      somente_docs: ${{ steps.detectar.outputs.somente_docs }}
+    steps:
+      - name: Checkout para análise de diff
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Identificar arquivos modificados
+        id: detectar
+        shell: bash
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENTO" = "workflow_dispatch" ]; then
+            echo "codigo_alterado=true" >> "$GITHUB_OUTPUT"
+            echo "somente_docs=false" >> "$GITHUB_OUTPUT"
+            echo "Execução manual: validando todo o escopo."
+            exit 0
+          fi
+
+          if [ "$EVENTO" = "pull_request" ] && [ -n "$BASE_SHA" ]; then
+            ARQUIVOS="$(git diff --name-only "$BASE_SHA" HEAD)"
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            ARQUIVOS="$(git diff --name-only "$BEFORE_SHA" HEAD)"
+          else
+            echo "codigo_alterado=true" >> "$GITHUB_OUTPUT"
+            echo "somente_docs=false" >> "$GITHUB_OUTPUT"
+            echo "Commit inicial ou histórico sem base anterior: validando todo o escopo."
+            exit 0
+          fi
+
+          echo "Arquivos alterados:"
+          printf '%s\n' "$ARQUIVOS"
+
+          NAO_DOCS="$(printf '%s\n' "$ARQUIVOS" | grep -vE '^(Docs/|README\.md$|SECURITY\.md$|LICENSE$)' || true)"
+
+          if [ -z "$NAO_DOCS" ]; then
+            echo "codigo_alterado=false" >> "$GITHUB_OUTPUT"
+            echo "somente_docs=true" >> "$GITHUB_OUTPUT"
+            echo "Alteração exclusivamente documental: jobs pesados serão pulados com segurança."
+          else
+            echo "codigo_alterado=true" >> "$GITHUB_OUTPUT"
+            echo "somente_docs=false" >> "$GITHUB_OUTPUT"
+            echo "Alterações de código/infraestrutura detectadas: executando pipeline completa."
+          fi
+
+  backend-dotnet:
+    name: Backend .NET 10 (Build, xUnit e NuGet)
+    needs: escopo
+    if: needs.escopo.outputs.codigo_alterado == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Configurar .NET 10 com cache NuGet
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache: true
+          cache-dependency-path: '**/DadosEngenharia.Server*.csproj'
+
+      - name: Restaurar dependências .NET
+        run: |
+          dotnet restore DadosEngenharia.Server/DadosEngenharia.Server.csproj -p:ApiOnly=true
+          dotnet restore DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj
+
+      - name: Compilar API .NET em Release
+        run: dotnet build DadosEngenharia.Server/DadosEngenharia.Server.csproj -p:ApiOnly=true -c Release --no-restore
+
+      - name: Executar testes unitários xUnit com cobertura OpenCover
+        run: |
+          dotnet test DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj \
+            -c Release \
+            --no-restore \
+            --collect:"XPlat Code Coverage" \
+            --results-directory TestResults/dotnet \
+            -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+
+      - name: Auditar vulnerabilidades NuGet (diretas e transitivas)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for proj in \
+            DadosEngenharia.Server/DadosEngenharia.Server.csproj \
+            DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj; do
+            echo "=== Auditoria NuGet: $proj ==="
+            SAIDA="$(dotnet list "$proj" package --vulnerable --include-transitive)"
+            printf '%s\n' "$SAIDA"
+            if printf '%s\n' "$SAIDA" | grep -qiE 'has the following vulnerable|possui os seguintes pacotes vulner'; then
+              echo "::error::Vulnerabilidades NuGet detectadas em $proj"
+              exit 1
+            fi
+          done
+
+      - name: Publicar cobertura .NET (artefato)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cobertura-dotnet
+          path: TestResults/dotnet/**/coverage.opencover.xml
+          retention-days: 7
+          if-no-files-found: error
+
+  frontend-angular:
+    name: Frontend Angular (Vitest, LCOV, Build e npm audit)
+    needs: escopo
+    if: needs.escopo.outputs.codigo_alterado == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: DadosEngenharia.client
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Configurar Node.js com cache npm
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: DadosEngenharia.client/package-lock.json
+
+      - name: Instalar dependências sem scripts de ciclo de vida
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Auditar dependências npm
+        run: npm audit --audit-level=low
+
+      - name: Executar testes Angular (Vitest) e gerar cobertura LCOV
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/ng test --watch=false --coverage --coverage-reporters=lcovonly
+          LCOV="coverage/dadosengenharia.client/lcov.info"
+          test -s "$LCOV"
+          sed -i 's|^SF:src/|SF:DadosEngenharia.client/src/|' "$LCOV"
+
+      - name: Compilar bundle Angular de produção
+        run: ./node_modules/.bin/ng build --configuration production
+
+      - name: Publicar cobertura Angular LCOV (artefato)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cobertura-angular
+          path: DadosEngenharia.client/coverage/dadosengenharia.client/lcov.info
+          retention-days: 7
+          if-no-files-found: error
+
+  python-etl:
+    name: Python e ETL (7 suítes, pip-audit e cobertura XML)
+    needs: escopo
+    if: needs.escopo.outputs.codigo_alterado == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Configurar .NET 10 com cache NuGet (para testes de integração da API)
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache: true
+          cache-dependency-path: '**/DadosEngenharia.Server*.csproj'
+
+      - name: Configurar Python 3.13 com cache pip
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            Scripts_ETL/requirements.txt
+            .github/requirements-ci-tools.txt
+
+      - name: Compilar API .NET (Release e Debug) e gerar certificado HTTPS de desenvolvimento
+        run: |
+          dotnet build DadosEngenharia.Server/DadosEngenharia.Server.csproj -p:ApiOnly=true -c Release
+          dotnet build DadosEngenharia.Server/DadosEngenharia.Server.csproj -p:ApiOnly=true -c Debug
+          dotnet dev-certs https
+
+      - name: Instalar dependências Python verificadas por hash e ferramentas de CI isoladas
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
+
+          python -m venv "$RUNNER_TEMP/ci-tools-venv"
+          "$RUNNER_TEMP/ci-tools-venv/bin/python" -m pip install --no-cache-dir --require-hashes --only-binary :all: -r .github/requirements-ci-tools.txt
+
+      - name: Auditar dependências Python com pip-audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/ci-tools-venv/bin/pip-audit" -r Scripts_ETL/requirements.txt --strict --require-hashes --disable-pip
+
+      - name: Executar as 7 suítes Python locais com cobertura XML
+        shell: bash
+        run: |
+          set -euo pipefail
+          COV_DIR="$RUNNER_TEMP/py-cov"
+          HOOK_DIR="$RUNNER_TEMP/py-cov-hook"
+          mkdir -p "$COV_DIR" "$HOOK_DIR" TestResults/python
+
+          TOOLS_SITE="$("$RUNNER_TEMP/ci-tools-venv/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+
+          cat > "$COV_DIR/.coveragerc" <<EOF
+          [run]
+          branch = True
+          parallel = True
+          data_file = $COV_DIR/.coverage
+          include =
+              */Scripts_ETL/*.py
+              */processar_dados_campo.py
+              */heartbeat.py
+              */coletor_dados.py
+              */rodar_teste_local.py
+          EOF
+
+          cat > "$HOOK_DIR/sitecustomize.py" <<'EOF'
+          import coverage
+          coverage.process_startup()
+          EOF
+
+          export COVERAGE_PROCESS_START="$COV_DIR/.coveragerc"
+          export PYTHONPATH="$HOOK_DIR:$TOOLS_SITE${PYTHONPATH:+:$PYTHONPATH}"
+
+          SUITES=(
+            tests/teste_enriquecimento.py
+            tests/teste_seguranca.py
+            tests/teste_https.py
+            tests/teste_sincronizacao.py
+            tests/teste_travamento.py
+            tests/teste_concorrencia_parquet.py
+            tests/teste_painel_otimizado.py
+          )
+
+          for suite in "${SUITES[@]}"; do
+            echo "=== Executando $suite ==="
+            python -u "$suite"
+          done
+
+          unset COVERAGE_PROCESS_START
+          python - "$COV_DIR" <<'EOF'
+          import sqlite3
+          import sys
+          from pathlib import Path
+
+          cov_dir = Path(sys.argv[1])
+          alvos = {
+              "processar_dados_campo.py",
+              "heartbeat.py",
+              "coletor_dados.py",
+              "rodar_teste_local.py",
+          }
+          dirs = set()
+          for db in cov_dir.glob(".coverage.*"):
+              con = sqlite3.connect(db)
+              for (fpath,) in con.execute("SELECT path FROM file"):
+                  p = Path(fpath)
+                  if p.name in alvos:
+                      dirs.add(str(p.parent))
+              con.close()
+          with open(cov_dir / ".coveragerc", "a", encoding="utf-8") as arq:
+              arq.write("\n[paths]\nsource =\n    Scripts_ETL\n")
+              for d in sorted(dirs):
+                  arq.write(f"    {d}\n")
+          print("Diretórios mapeados para Scripts_ETL:", sorted(dirs))
+          EOF
+
+          "$RUNNER_TEMP/ci-tools-venv/bin/coverage" combine --rcfile="$COV_DIR/.coveragerc"
+          "$RUNNER_TEMP/ci-tools-venv/bin/coverage" report --rcfile="$COV_DIR/.coveragerc"
+          "$RUNNER_TEMP/ci-tools-venv/bin/coverage" xml --rcfile="$COV_DIR/.coveragerc" -o TestResults/python/coverage.xml
+          test -s TestResults/python/coverage.xml
+
+      - name: Publicar cobertura Python XML (artefato)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cobertura-python
+          path: TestResults/python/coverage.xml
+          retention-days: 7
+          if-no-files-found: error
+
+  docker-homologacao:
+    name: Docker e Homologação Linux (Compose, HTTPS, CSRF, 409 e ETL)
+    needs: escopo
+    if: needs.escopo.outputs.codigo_alterado == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validar sintaxe do compose.yaml
+        run: docker compose config --quiet
+
+      - name: Construir imagens Docker (web e etl)
+        run: docker compose -p dadosengenharia_teste build web etl
+
+      - name: Configurar Python 3.13 com cache pip
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: Scripts_ETL/requirements.txt
+
+      - name: Instalar dependências Python verificadas por hash para a suíte Docker
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
+
+      - name: Validar permissões de segurança e execução não-root nos containers
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== Container web ==="
+          docker run --rm --entrypoint sh dadosengenharia-web:local -c '
+            test "$(id -u)" = "1654"
+            touch /var/dados_engenharia/.ci_perm && rm /var/dados_engenharia/.ci_perm
+            touch /var/dados_engenharia_chaves/.ci_perm && rm /var/dados_engenharia_chaves/.ci_perm
+          '
+          echo "=== Container etl ==="
+          docker run --rm --entrypoint sh dadosengenharia-etl:local -c '
+            test "$(id -u)" = "1654"
+            touch /var/dados_engenharia/.ci_perm && rm /var/dados_engenharia/.ci_perm
+          '
+
+      - name: Executar homologação Docker Linux (rápida em PR · completa 300 s em main/manual)
+        shell: bash
+        env:
+          EVENTO: ${{ github.event_name }}
+          REF_ATUAL: ${{ github.ref }}
+          SESSAO_300S: ${{ inputs.executar_sessao_300s }}
+        run: |
+          set -euo pipefail
+          if [ "$SESSAO_300S" = "true" ] || { [ "$EVENTO" = "push" ] && [ "$REF_ATUAL" = "refs/heads/main" ]; }; then
+            echo "Executando validação Docker Linux COMPLETA (incluindo sessão real de 300 s)..."
+            python -u tests/teste_docker_linux.py
+          else
+            echo "Executando validação Docker Linux rápida (--pular-300s)..."
+            python -u tests/teste_docker_linux.py --pular-300s
+          fi
+
+      - name: Limpar containers, redes e volumes temporários da homologação
+        if: always()
+        shell: bash
+        run: |
+          docker compose -p dadosengenharia_teste down --volumes --remove-orphans || true
+
+  sonarqube-cloud:
+    name: SonarQube Cloud (C#, TypeScript, Python e Quality Gate)
+    needs:
+      - escopo
+      - backend-dotnet
+      - frontend-angular
+      - python-etl
+    if: >-
+      needs.escopo.outputs.codigo_alterado == 'true' &&
+      (
+        (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+        (github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository) ||
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout com histórico completo para análise SonarQube Cloud
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Java 17 (requisito do SonarScanner)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Configurar .NET 10 com cache NuGet
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache: true
+          cache-dependency-path: '**/DadosEngenharia.Server*.csproj'
+
+      - name: Configurar Node.js (requisito do analisador TypeScript/CSS do Sonar)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Cache do SonarScanner for .NET e pacotes do scanner
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.sonar/cache
+            ~/.dotnet/tools
+          key: sonar-scanner-${{ runner.os }}-${{ env.SONAR_SCANNER_VERSION }}
+
+      - name: Baixar relatório de cobertura Angular (LCOV)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cobertura-angular
+          path: DadosEngenharia.client/coverage/dadosengenharia.client
+
+      - name: Baixar relatório de cobertura Python (XML)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cobertura-python
+          path: TestResults/python
+
+      - name: Instalar SonarScanner for .NET em versão fixada
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! dotnet tool list --global | grep -qi "dotnet-sonarscanner.*${SONAR_SCANNER_VERSION}"; then
+            dotnet tool update --global dotnet-sonarscanner --version "${SONAR_SCANNER_VERSION}"
+          fi
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Executar análise SonarQube Cloud e aguardar Quality Gate
+        shell: bash
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SONAR_TOKEN:-}" ]; then
+            echo "::error::Secret SONAR_TOKEN não configurado em Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+          dotnet sonarscanner begin \
+            /k:"${SONAR_PROJECT_KEY}" \
+            /o:"${SONAR_ORGANIZATION}" \
+            /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.token="${SONAR_TOKEN}" \
+            /d:sonar.scanner.scanAll=true \
+            /d:sonar.cs.opencover.reportsPaths="TestResults/dotnet/**/coverage.opencover.xml" \
+            /d:sonar.javascript.lcov.reportPaths="DadosEngenharia.client/coverage/dadosengenharia.client/lcov.info" \
+            /d:sonar.python.coverage.reportPaths="TestResults/python/coverage.xml" \
+            /d:sonar.qualitygate.wait=true \
+            /d:sonar.qualitygate.timeout=300
+
+          dotnet restore DadosEngenharia.Server/DadosEngenharia.Server.csproj -p:ApiOnly=true
+          dotnet restore DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj
+          dotnet build DadosEngenharia.Server/DadosEngenharia.Server.csproj -p:ApiOnly=true -c Release --no-restore --no-incremental
+          dotnet test DadosEngenharia.Server.Tests/DadosEngenharia.Server.Tests.csproj \
+            -c Release \
+            --no-restore \
+            --collect:"XPlat Code Coverage" \
+            --results-directory TestResults/dotnet \
+            -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+
+          dotnet sonarscanner end /d:sonar.token="${SONAR_TOKEN}"
+
+  ci-status:
+    name: CI · Portão de Qualidade
+    needs:
+      - escopo
+      - backend-dotnet
+      - frontend-angular
+      - python-etl
+      - docker-homologacao
+      - sonarqube-cloud
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consolidar resultado dos jobs obrigatórios
+        shell: bash
+        env:
+          SOMENTE_DOCS: ${{ needs.escopo.outputs.somente_docs }}
+          RES_ESCOPO: ${{ needs.escopo.result }}
+          RES_DOTNET: ${{ needs.backend-dotnet.result }}
+          RES_ANGULAR: ${{ needs.frontend-angular.result }}
+          RES_PYTHON: ${{ needs.python-etl.result }}
+          RES_DOCKER: ${{ needs.docker-homologacao.result }}
+          RES_SONAR: ${{ needs.sonarqube-cloud.result }}
+        run: |
+          set -euo pipefail
+          echo "escopo=$RES_ESCOPO (somente_docs=$SOMENTE_DOCS)"
+          echo "backend-dotnet=$RES_DOTNET"
+          echo "frontend-angular=$RES_ANGULAR"
+          echo "python-etl=$RES_PYTHON"
+          echo "docker-homologacao=$RES_DOCKER"
+          echo "sonarqube-cloud=$RES_SONAR"
+
+          if [ "$RES_ESCOPO" != "success" ]; then
+            echo "::error::Falha ao detectar o escopo das alterações."
+            exit 1
+          fi
+
+          if [ "$SOMENTE_DOCS" = "true" ]; then
+            echo "Alteração exclusivamente documental: portão aprovado sem bloqueio."
+            exit 0
+          fi
+
+          for item in \
+            "backend-dotnet:$RES_DOTNET" \
+            "frontend-angular:$RES_ANGULAR" \
+            "python-etl:$RES_PYTHON" \
+            "docker-homologacao:$RES_DOCKER"; do
+            nome="${item%%:*}"
+            res="${item##*:}"
+            if [ "$res" != "success" ]; then
+              echo "::error::Job obrigatório '$nome' terminou com status '$res'."
+              exit 1
+            fi
+          done
+
+          if [ "$RES_SONAR" != "success" ] && [ "$RES_SONAR" != "skipped" ]; then
+            echo "::error::Job 'sonarqube-cloud' terminou com status '$RES_SONAR'."
+            exit 1
+          fi
+
+          echo "Todos os checks aplicáveis foram aprovados."

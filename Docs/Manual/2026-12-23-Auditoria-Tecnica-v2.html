@@ -1486,9 +1486,32 @@
       </ul>
     </section>
 
+    <!-- 23. EVIDÊNCIAS DA ETAPA 11 -->
+    <section id="s23">
+      <h2>23. Evidências da Etapa 11 — Integração Contínua (GitHub Actions e SonarQube Cloud)</h2>
+      <p>Implementada na branch <code>ci/github-actions-sonar</code> do repositório público a pipeline completa de CI, homologação Docker Linux e análise multi-linguagem no SonarQube Cloud (<code>Weiderson_DadosEngenharia</code>, organização confirmada <code>weiderson</code>), compatível com <code>fix/sonar-docker-security</code> e sem publicar no GHCR ou realizar deploy nesta etapa.</p>
+      <ul>
+        <li><b>Workflows criados:</b> <code>.github/workflows/ci.yml</code> (jobs <code>escopo</code>, <code>backend-dotnet</code>, <code>frontend-angular</code>, <code>python-etl</code>, <code>docker-homologacao</code>, <code>sonarqube-cloud</code> e portão consolidado <code>CI · Portão de Qualidade</code>) e <code>.github/workflows/homologacao-completa.yml</code> (sessão manual de 300 s reais com upload de evidências e limpeza garantida).</li>
+        <li><b>Segurança e governança da pipeline:</b> todas as Actions fixadas por commit SHA de 40 caracteres, permissões mínimas (<code>contents: read</code>), <code>timeout-minutes</code> em todos os jobs, cancelamento de PRs obsoletos, sem <code>pull_request_target</code>, sem exposição de <code>SONAR_TOKEN</code> em PRs externos e detecção de alterações exclusivamente documentais sem travar checks obrigatórios.</li>
+        <li><b>Validações locais reais:</b> <code>actionlint 1.7.12</code> (<b>0 erros</b> nos 2 workflows), <code>PyYAML</code> (sintaxe válida), <code>docker compose config --quiet</code> (OK), .NET <b>39/39</b> xUnit + <code>coverage.opencover.xml</code> + 0 vulnerabilidades NuGet, Angular <code>npm ci --ignore-scripts</code> + <code>npm audit</code> (0 vulnerabilidades) + Vitest com <code>@vitest/coverage-v8</code> gerando <code>lcov.info</code> + build de produção sem avisos, e <b>7/7</b> suítes Python com cobertura combinada de subprocessos gerando <code>coverage.xml</code> (<b>88%</b> em <code>Scripts_ETL/</code>: <code>coletor_dados.py</code> 86%, <code>heartbeat.py</code> 90%, <code>processar_dados_campo.py</code> 87%).</li>
+      </ul>
+    </section>
+
+    <!-- 24. EVIDÊNCIAS DAS ETAPAS 11.1 E 11.2 -->
+    <section id="s24">
+      <h2>24. Evidências das Etapas 11.1 e 11.2 — Incidente Real do PR #1 e Revisão de Escopo</h2>
+      <p>Corrigidas na branch <code>ci/github-actions-sonar</code> (integradas na <code>develop</code> via PR #1 com GitHub Actions aprovado) as falhas reais observadas na execução do PR #1 (<code>run 52281360857</code> → <code>develop</code>), os 3 alertas Medium de segurança do SonarQube Cloud nos workflows e o apontamento do CodeAnt sobre <code>.gitleaksignore</code>, sem silenciar regras.</p>
+      <ul>
+        <li><b>Problema 1 (<code>tests/teste_https.py</code> L75 · Kestrel TLS no Linux):</b> reproduzida em Linux (<code>mcr.microsoft.com/dotnet/sdk:10.0</code>) condição de corrida no startup entre o bind HTTP e o carregamento do certificado TLS: em 15 execuções, 5 retornaram <code>(200, None)</code> em vez de <code>(307, 'https://127.0.0.1:&lt;porta&gt;/api/auth/sessao')</code>. Corrigido via <code>ConfiguracaoHttps.cs</code> + <code>AddHttpsRedirection</code> em <code>Program.cs</code> (com 3 novos testes xUnit em <code>ConfiguracaoHttpsTests.cs</code>) e mensagens detalhadas + espera de socket HTTPS em <code>tests/teste_https.py</code>. Revalidação Linux sob estresse sem espera TLS: <b>0/15 falhas</b>.</li>
+        <li><b>Problema 2 (SonarQube Cloud · 3 ocorrências Medium em workflows):</b> incorporado <code>Scripts_ETL/requirements.txt</code> com hashes SHA-256, criado <code>.github/requirements-ci-tools.txt</code> (28 pacotes diretos e transitivos de <code>pip-audit==2.10.1</code> e <code>coverage==7.18.0</code> com hashes SHA-256) e removidos todos os fallbacks sem <code>--require-hashes --only-binary :all:</code> em <code>ci.yml</code> e <code>homologacao-completa.yml</code>.</li>
+        <li><b>Problema 3 (Portão <code>ci-status</code>) e Etapa 11.2 (CodeAnt):</b> confirmado que <code>ci-status</code> bloqueou exclusivamente pela falha de <code>python-etl</code> enquanto <code>sonarqube-cloud</code> ficou <code>skipped</code> em PR para <code>develop</code>; removido <code>.gitleaksignore</code> da lista de arquivos exclusivamente documentais em <code>ci.yml</code>.</li>
+        <li><b>Consolidação (Etapa 11.3):</b> integradas <code>origin/develop</code> (<code>3fbedc4</code>) e <code>fix/sonar-docker-security</code> (<code>1acb226</code>) com regressão completa consolidada: <b>42/42</b> xUnit .NET, <b>28/28</b> Vitest Angular + LCOV + build sem avisos, <b>7/7</b> suítes Python, homologação Docker Linux, <code>actionlint</code> e documentação do Quality Gate Sonar × Portão da CI com fluxograma Mermaid renderizado em SVG offline.</li>
+      </ul>
+    </section>
+
     <footer>
       <a href="index.html">← Central de manuais</a>
-      <span>Auditoria técnica + Etapas 1 a 10.2 · 24 dez 2026 · Sem commit, push ou deploy</span>
+      <span>Auditoria técnica + Etapas 1 a 11.3 · 28 dez 2026 · Sem commit, push ou deploy</span>
     </footer>
   </div>
 </main>

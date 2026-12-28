@@ -122,6 +122,14 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 builder.Services.AddAuthorization();
 
+var portaHttpsDesenvolvimento = builder.Environment.IsDevelopment()
+    ? ConfiguracaoHttps.ObterPortaHttpsConfigurada(builder.Configuration)
+    : null;
+if (portaHttpsDesenvolvimento.HasValue)
+{
+    builder.Services.AddHttpsRedirection(options => options.HttpsPort = portaHttpsDesenvolvimento.Value);
+}
+
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = CookiesCsrf.NomeCabecalho;
@@ -217,9 +225,9 @@ app.Use(async (context, next) =>
 // Em produção o Caddy termina TLS e redireciona o HTTP público na borda.
 if (app.Environment.IsDevelopment())
 {
-    // Os endereços reais do Kestrel só estão disponíveis após a inicialização.
-    var portaConfigurada = app.Configuration["HTTPS_PORT"] ?? app.Configuration["ANCM_HTTPS_PORT"];
-    var temPortaHttps = int.TryParse(portaConfigurada, out var porta) && porta is > 0 and <= 65535;
+    // A porta explícita de HTTPS (HTTPS_PORT, HTTPS_PORTS ou --urls) é resolvida antes do bind
+    // para evitar janela de corrida entre a abertura da porta HTTP e o carregamento do certificado TLS.
+    var temPortaHttps = portaHttpsDesenvolvimento.HasValue;
     app.UseWhen(context => !context.Request.IsHttps &&
         (temPortaHttps || app.Urls.Any(url => url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))),
         branch => branch.UseHttpsRedirection());

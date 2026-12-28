@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GitHub Actions e Sonar | DadosEngenharia</title>
+<style>
+body{margin:auto;max-width:880px;padding:clamp(10px,3vw,30px);font:16px/1.55 system-ui;color:#162e49;background:#f3f7fb;overflow-wrap:anywhere}header,section{padding:clamp(14px,3vw,28px);border-radius:15px;margin:16px 0;background:white;border:1px solid #d8e2ec}header{background:#102b47;color:white}h1,h2{line-height:1.2;margin:0 0 12px}h2{font-size:21px}a{color:#125b9c}header small{color:#9fe3ee}li{margin-bottom:10px}ol,ul{padding-left:21px}code{font-size:.93em}article{text-align:center}article b,article aside{display:block;padding:10px;border:1px solid #96b6da;border-radius:9px;background:#edf5ff}article i{display:block;font-style:normal;font-weight:bold;color:#365579}article div{display:grid;grid-template-columns:1fr 1fr;gap:10px}article .test{background:#fff7da;border-color:#d5ae38}article .ok{background:#e3f7eb;border-color:#60b38b}article .fail{background:#fff0ef;border-color:#dc8585}article strong{display:grid;place-content:center;width:210px;height:106px;margin:auto;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#ffdf85}label{display:block;padding:9px;border-bottom:1px solid #dde5ed}input{accent-color:#086b57}p:last-child{margin-bottom:0}@media(max-width:490px){article div{grid-template-columns:1fr}}@media print{section,article{break-inside:avoid}}
+</style></head><body>
+<nav><a href="03-GitHub-Actions.html">← Guia 03</a> · <a href="../Etapas-Desenvolvimento.html">Planejamento</a> · <a href="index.html">Central de manuais</a></nav>
+<header><small>DADOSENGENHARIA · ETAPA 11</small><h1>GitHub Actions e SonarQube Cloud</h1><p><a href="03-SonarQube-Cloud.html">SonarQube Cloud &#183; an&#225;lise antes e depois do merge, cobertura e Quality Gate</a></p>O que acontece com cada alteração até chegar à main</header>
+<section><h2>O que já foi validado</h2>
+<p>O relatório local da Etapa 11 registra os dois workflows criados, actionlint sem erros, 39 testes .NET, 26 testes Angular e sete suítes Python aprovadas. A cobertura de 88% refere-se aos scripts do ETL. A branch de acessibilidade tem dois testes Angular adicionais. Conferir 28 após integrar as correções.</p>
+<p><b>Pendente de confirmação remota</b> — execução no GitHub, importação das três coberturas e resultado do Quality Gate. O fluxo desta etapa termina na validação. Publicação no GHCR e implantação na AWS ficam para etapas futuras.</p></section>
+<section><h2>Fluxo de uma alteração de código</h2><article>
+<b>feature/* ou fix/* → PR para develop</b><i>↓</i>
+<b>GitHub Actions · identificar arquivos alterados</b><i>↓</i>
+<b>.NET · Angular · Python<br>Compilar, testar, auditar e gerar cobertura</b><i>↓</i>
+<b class="test">Homologação temporária em Docker Linux<br>Teste rápido no PR, sem esperar 300 segundos</b><i>↓</i>
+<strong>CI passou?</strong><div><aside class="fail">Não → corrigir na branch de origem e repetir ↺</aside><aside class="ok">Sim → revisar e integrar em develop ↓</aside></div>
+<i>↓</i><b>PR interno de develop para main</b><i>↓</i>
+<b>Repetir verificações e enviar os três relatórios ao SonarQube Cloud</b><i>↓</i>
+<strong>CI e Sonar<br>aprovados?</strong>
+<div><aside class="fail">Não → consultar os erros, corrigir e repetir ↺</aside><aside class="ok">Sim → revisar e integrar em main ↓</aside></div>
+<i>↓</i><b class="ok">Push na main · nova análise e sessão Docker de 300 s</b></article>
+<p>O desenho resume as decisões. Os testes podem rodar em paralelo. O job do Sonar fica fora dos PRs para develop e de forks externos. Um PR só de documentação deve concluir o check agregado mesmo quando os testes são dispensados.</p></section>
+<section><h2>Ativação inicial, na ordem</h2><ol>
+<li>Trabalhar na cópia pública. Abrir o PR de <code>ci/github-actions-sonar</code> para <code>develop</code>. Conferir a aba <a href="https://github.com/Weiderson/DadosEngenharia/actions">Actions</a> e revisar os dois arquivos de workflow antes do merge.</li>
+<li>Integrar <code>fix/sonar-docker-security</code> em <code>develop</code> por PR. Resolver eventuais conflitos preservando os manuais e as duas séries de mudanças. Confirmar os 28 testes Angular e as imagens Docker.</li>
+<li>Em <a href="https://sonarcloud.io/account/security">My Account → Security</a>, gerar um token para análise com o menor acesso disponível. Em <a href="https://github.com/Weiderson/DadosEngenharia/settings/secrets/actions">GitHub → Settings → Secrets and variables → Actions</a>, criar o segredo de repositório <code>SONAR_TOKEN</code>. Nunca colar o valor em arquivos, logs, PRs ou capturas.</li>
+<li>Confirmar organização <code>weiderson</code> e projeto <code>Weiderson_DadosEngenharia</code>. No <a href="https://sonarcloud.io/project/overview?id=Weiderson_DadosEngenharia">projeto Sonar</a>, abrir Administration → Analysis Method. Desativar Automatic Analysis imediatamente antes de iniciar a análise via CI. Evitar os dois métodos simultâneos.</li>
+<li>Abrir PR interno de <code>develop</code> para <code>main</code>. Conferir o commit analisado, os relatórios importados e o Quality Gate. Reavaliar os seis alertas dos Dockerfiles e o alerta de acessibilidade. Não encerrar alertas apenas porque os testes passaram.</li>
+<li>Depois da primeira execução de cada check, configurar regras de proteção para main e develop. Exigir PR e <b>CI · Portão de Qualidade</b>, bloquear exclusão e envio forçado. Confirmar que falhas no Sonar bloqueiam o resultado agregado quando aplicável. Evitar exigir um check que não roda para todos os PRs.</li>
+<li>Em Settings → Environments, planejar <code>homologacao</code> para develop e main e <code>producao</code> somente para main. Definir aprovador disponível antes do deploy. Confirmar que os jobs futuros referenciam esses ambientes. Criar o ambiente sozinho não implanta a aplicação.</li>
+</ol></section>
+<section><h2>Como investigar uma falha</h2>
+<p>Em Actions, abra a execução do commit e expanda o primeiro passo em vermelho. O arquivo <code>ci.yml</code> reúne sete jobs.</p>
+<ul>
+<li><b>escopo</b> — confira a lista de arquivos. O relatório inclui Docs/, README.md, SECURITY.md, LICENSE e .gitleaksignore no caminho rápido. Recomenda-se revisar mudanças nas exceções do Gitleaks como configuração de segurança.</li>
+<li><b>backend-dotnet</b> — .NET 10, Release, xUnit e NuGet. Verifique <code>coverage.opencover.xml</code>.</li>
+<li><b>frontend-angular</b> — Node 24, npm ci, auditoria, Vitest e build. Confira os caminhos em <code>lcov.info</code>.</li>
+<li><b>python-etl</b> — Python 3.13, pip-audit e sete suítes. Confira <code>TestResults/python/coverage.xml</code>, subprocessos, pwsh e certificado HTTPS de teste no Linux.</li>
+<li><b>docker-homologacao</b> — valide Compose, permissões, heartbeats e limpeza de recursos isolados. Para diagnóstico completo, após o workflow chegar à branch padrão, use Actions → homologacao-completa.yml → Run workflow. A opção sem cache reconstrói as imagens. Consulte o artefato <code>homologacao-docker-300s</code>.</li>
+<li><b>sonarqube-cloud</b> — confira destino do PR, token, chaves e importação dos relatórios. Cobertura ausente não significa cobertura zero. O resultado Not computed ainda não confirma aprovação. Mudanças menores que 20 linhas novas podem dispensar as condições de cobertura e duplicação.</li>
+<li><b>ci-status</b> — conferir falhas, cancelamentos e etapas ignoradas. Para falha transitória, repetir os jobs com erro. Para erro de código, corrigir na branch e enviar novo commit.</li>
+</ul><p>Metas propostas para código novo: cobertura mínima de 80%, duplicação até 3%, nenhum novo bug ou vulnerabilidade e todos os pontos sensíveis revisados. Confirmar as condições efetivas no painel Sonar.</p></section>
+<section><h2>Checklist de ativação</h2><p>Marcações manuais salvas apenas neste navegador. Consulte os resultados no GitHub antes de marcar.</p>
+<label><input type="checkbox" id="de-ci-0"> CI executada em PR para develop</label>
+<label><input type="checkbox" id="de-ci-1"> Correções integradas e 28 testes Angular aprovados</label>
+<label><input type="checkbox" id="de-ci-2"> Token cadastrado e análise automática desligada na transição</label>
+<label><input type="checkbox" id="de-ci-3"> PR para main com três coberturas importadas e Quality Gate aprovado</label>
+<label><input type="checkbox" id="de-ci-4"> Sessão de 300 segundos concluída em Linux no GitHub</label>
+<label><input type="checkbox" id="de-ci-5"> Regras de proteção testadas com PR de código e de documentação</label>
+<label><input type="checkbox" id="de-ci-6"> Ambientes de homologação e produção configurados</label>
+</section><script>for(const c of document.querySelectorAll('input')){try{c.checked=localStorage.getItem(c.id)==='1';c.onchange=()=>localStorage.setItem(c.id,c.checked?'1':'0')}catch{}}</script></body></html>

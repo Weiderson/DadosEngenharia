@@ -41,7 +41,11 @@ def servidor(ambiente, destino=None, tls=False):
                         raise RuntimeError("Falha ao iniciar a API. Verifique o certificado de desenvolvimento.")
                     try:
                         with socket.create_connection(("127.0.0.1", http), timeout=.3):
-                            break
+                            pass
+                        if tls:
+                            with socket.create_connection(("localhost", destino), timeout=.3):
+                                pass
+                        break
                     except OSError:
                         time.sleep(.1)
                 yield http
@@ -72,9 +76,13 @@ if __name__ == "__main__":
     for tls in (False, True):
         https = porta()
         with servidor("Development", https, tls) as http:
-            assert consultar(http, SESSAO) == (307, f"https://127.0.0.1:{https}{SESSAO}")
-            assert consultar(http, SESSAO, headers={"X-Forwarded-Proto": "https"})[0] == 200
-            assert consultar(http, STATUS, headers={"X-Forwarded-Proto": "https"})[0] == 401
+            recebido = consultar(http, SESSAO)
+            esperado = (307, f"https://127.0.0.1:{https}{SESSAO}")
+            assert recebido == esperado, f"Redirecionamento HTTPS (tls={tls}): esperado {esperado}, recebido {recebido}"
+            fwd_sessao = consultar(http, SESSAO, headers={"X-Forwarded-Proto": "https"})
+            assert fwd_sessao[0] == 200, f"X-Forwarded-Proto sessao (tls={tls}): recebido {fwd_sessao}"
+            fwd_status = consultar(http, STATUS, headers={"X-Forwarded-Proto": "https"})
+            assert fwd_status[0] == 401, f"X-Forwarded-Proto status (tls={tls}): recebido {fwd_status}"
         print("OK redirecionamento 307 e protocolo encaminhado", "Kestrel TLS" if tls else "porta explícita")
     with servidor("Production") as http:
         assert consultar(http, SESSAO, headers={"X-Forwarded-Proto": "https"})[0] == 200
