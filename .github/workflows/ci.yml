@@ -31,8 +31,6 @@ env:
   PYTHON_VERSION: '3.13'
   JAVA_VERSION: '17'
   SONAR_SCANNER_VERSION: '12.2.0'
-  PIP_AUDIT_VERSION: '2.10.1'
-  COVERAGE_VERSION: '7.18.0'
   SONAR_PROJECT_KEY: 'Weiderson_DadosEngenharia'
   SONAR_ORGANIZATION: 'weiderson'
 
@@ -219,7 +217,9 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
-          cache-dependency-path: Scripts_ETL/requirements.txt
+          cache-dependency-path: |
+            Scripts_ETL/requirements.txt
+            .github/requirements-ci-tools.txt
 
       - name: Compilar API .NET (Release e Debug) e gerar certificado HTTPS de desenvolvimento
         run: |
@@ -227,30 +227,20 @@ jobs:
           dotnet build DadosEngenharia.Server/DadosEngenharia.Server.csproj -p:ApiOnly=true -c Debug
           dotnet dev-certs https
 
-      - name: Instalar dependências Python verificadas e ferramentas de CI isoladas
+      - name: Instalar dependências Python verificadas por hash e ferramentas de CI isoladas
         shell: bash
         run: |
           set -euo pipefail
-          if grep -q -- '--hash=' Scripts_ETL/requirements.txt; then
-            python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
-          else
-            python -m pip install --no-cache-dir --only-binary :all: -r Scripts_ETL/requirements.txt
-          fi
+          python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
 
           python -m venv "$RUNNER_TEMP/ci-tools-venv"
-          "$RUNNER_TEMP/ci-tools-venv/bin/python" -m pip install --no-cache-dir --only-binary :all: \
-            "pip-audit==${PIP_AUDIT_VERSION}" \
-            "coverage==${COVERAGE_VERSION}"
+          "$RUNNER_TEMP/ci-tools-venv/bin/python" -m pip install --no-cache-dir --require-hashes --only-binary :all: -r .github/requirements-ci-tools.txt
 
       - name: Auditar dependências Python com pip-audit
         shell: bash
         run: |
           set -euo pipefail
-          if grep -q -- '--hash=' Scripts_ETL/requirements.txt; then
-            "$RUNNER_TEMP/ci-tools-venv/bin/pip-audit" -r Scripts_ETL/requirements.txt --strict --require-hashes --disable-pip
-          else
-            "$RUNNER_TEMP/ci-tools-venv/bin/pip-audit" -r Scripts_ETL/requirements.txt --strict
-          fi
+          "$RUNNER_TEMP/ci-tools-venv/bin/pip-audit" -r Scripts_ETL/requirements.txt --strict --require-hashes --disable-pip
 
       - name: Executar as 7 suítes Python locais com cobertura XML
         shell: bash
@@ -362,15 +352,11 @@ jobs:
           cache: pip
           cache-dependency-path: Scripts_ETL/requirements.txt
 
-      - name: Instalar dependências Python para a suíte Docker
+      - name: Instalar dependências Python verificadas por hash para a suíte Docker
         shell: bash
         run: |
           set -euo pipefail
-          if grep -q -- '--hash=' Scripts_ETL/requirements.txt; then
-            python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
-          else
-            python -m pip install --no-cache-dir --only-binary :all: -r Scripts_ETL/requirements.txt
-          fi
+          python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
 
       - name: Validar permissões de segurança e execução não-root nos containers
         shell: bash

@@ -1458,9 +1458,21 @@
       </ul>
     </section>
 
+    <!-- 22. EVIDÊNCIAS DA ETAPA 11.1 -->
+    <section id="s22">
+      <h2>22. Evidências da Etapa 11.1 — Incidente Real do PR #1 (GitHub Actions e SonarQube Cloud)</h2>
+      <p>Corrigidas na branch <code>ci/github-actions-sonar</code> (a partir de <code>db4ba2e</code>) as falhas reais observadas na execução do PR #1 (<code>run 52281360857</code> → <code>develop</code>) e os 3 alertas Medium de segurança do SonarQube Cloud nos workflows, sem modificar <code>fix/sonar-docker-security</code> e sem silenciar regras.</p>
+      <ul>
+        <li><b>Problema 1 (<code>tests/teste_https.py</code> L75 · Kestrel TLS no Linux):</b> reproduzida em Linux (<code>mcr.microsoft.com/dotnet/sdk:10.0</code>) condição de corrida no startup entre o bind HTTP e o carregamento do certificado TLS: em 15 execuções, 5 retornaram <code>(200, None)</code> em vez de <code>(307, 'https://127.0.0.1:&lt;porta&gt;/api/auth/sessao')</code>. Corrigido via <code>ConfiguracaoHttps.cs</code> + <code>AddHttpsRedirection</code> em <code>Program.cs</code> (com 3 novos testes xUnit em <code>ConfiguracaoHttpsTests.cs</code>) e mensagens detalhadas + espera de socket HTTPS em <code>tests/teste_https.py</code>. Revalidação Linux sob estresse sem espera TLS: <b>0/15 falhas</b>.</li>
+        <li><b>Problema 2 (SonarQube Cloud · 3 ocorrências Medium em workflows):</b> incorporado seletivamente <code>Scripts_ETL/requirements.txt</code> com hashes SHA-256 do commit <code>1acb226</code>, criado <code>.github/requirements-ci-tools.txt</code> (28 pacotes diretos e transitivos de <code>pip-audit==2.10.1</code> e <code>coverage==7.18.0</code> com hashes SHA-256) e removidos todos os fallbacks sem <code>--require-hashes --only-binary :all:</code> em <code>ci.yml</code> e <code>homologacao-completa.yml</code>.</li>
+        <li><b>Problema 3 (Portão <code>ci-status</code>):</b> confirmado via API do GitHub (run <code>52281360857</code>) que <code>escopo</code>, <code>backend-dotnet</code>, <code>frontend-angular</code> e <code>docker-homologacao</code> passaram, <code>sonarqube-cloud</code> ficou <code>skipped</code> em PR para <code>develop</code> e <code>ci-status</code> bloqueou exclusivamente pela falha de <code>python-etl</code>.</li>
+        <li><b>Validações finais:</b> <code>actionlint 1.7.12</code> (0 erros), instalação <code>--require-hashes --only-binary :all:</code> + <code>pip-audit --strict --require-hashes --disable-pip</code> em Linux (0 vulnerabilidades em ambos os arquivos), <code>teste_https.py</code> aprovado em Windows e Linux (0/15 falhas sob estresse), <b>42/42</b> xUnit .NET + 0 vulnerabilidades NuGet, <b>26/26</b> Vitest Angular + build 0 avisos + <code>npm audit</code> 0 vulnerabilidades, <b>7/7</b> suítes Python no Windows e homologação Docker Linux (<code>--pular-300s</code>) aprovada.</li>
+      </ul>
+    </section>
+
     <footer>
       <a href="index.html">← Central de manuais</a>
-      <span>Auditoria técnica + Etapas 1 a 11 · 24 dez 2026 · Sem commit, push ou deploy</span>
+      <span>Auditoria técnica + Etapas 1 a 11.1 · 28 dez 2026 · Sem commit, push ou deploy</span>
     </footer>
   </div>
 </main>

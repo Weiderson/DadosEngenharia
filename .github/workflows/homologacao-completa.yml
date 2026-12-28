@@ -49,15 +49,11 @@ jobs:
           cache: pip
           cache-dependency-path: Scripts_ETL/requirements.txt
 
-      - name: Instalar dependências Python verificadas
+      - name: Instalar dependências Python verificadas por hash
         shell: bash
         run: |
           set -euo pipefail
-          if grep -q -- '--hash=' Scripts_ETL/requirements.txt; then
-            python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
-          else
-            python -m pip install --no-cache-dir --only-binary :all: -r Scripts_ETL/requirements.txt
-          fi
+          python -m pip install --no-cache-dir --require-hashes --only-binary :all: -r Scripts_ETL/requirements.txt
 
       - name: Executar validação Docker Linux completa (sessão real de 300 s)
         shell: bash
