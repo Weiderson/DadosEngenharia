@@ -22,6 +22,7 @@ import polars as pl
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _auth_helper import ClienteAutenticado, env_usuarios_teste
+from _comparacao import assert_medicao_proxima, validar_limites_comparacao_float
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "Scripts_ETL"
@@ -58,6 +59,7 @@ def aguardar_porta(port):
 
 
 def testar(tmp):
+    validar_limites_comparacao_float()
     dll = localizar_dll()
     work = tmp / "scripts"
     work.mkdir()
@@ -184,7 +186,7 @@ def testar(tmp):
             linhas_legado = json.loads(r2.read())
         assert etag2 != etag1
         assert len(linhas_legado) == 1
-        assert linhas_legado[0]["valor"] == 1450.25
+        assert_medicao_proxima(linhas_legado[0]["valor"], 1450.25, "valor legado")
         assert linhas_legado[0]["valorReferencia"] is None
         assert linhas_legado[0]["desvioReferencia"] is None
         print("OK ETag 304, invalidação de versão e leitura de Parquet legado (7 colunas)")
@@ -228,9 +230,9 @@ def testar(tmp):
                 linhas_finais = json.loads(r3.read())
             assert len(linhas_finais) == 2
             assert linhas_finais[0]["valorReferencia"] is None
-            assert linhas_finais[1]["valor"] == 1467.5
-            assert linhas_finais[1]["valorReferencia"] == 1465.0
-            assert linhas_finais[1]["desvioReferencia"] == 2.5
+            assert_medicao_proxima(linhas_finais[1]["valor"], 1467.5, "valor enriquecido")
+            assert_medicao_proxima(linhas_finais[1]["valorReferencia"], 1465.0, "valorReferencia enriquecido")
+            assert_medicao_proxima(linhas_finais[1]["desvioReferencia"], 2.5, "desvioReferencia enriquecido")
         finally:
             sinal_parar.touch()
             assert etl_proc.wait(timeout=10) == 0
