@@ -1,6 +1,6 @@
 import { registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
-import { provideHttpClient, withXsrfConfiguration } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withNoXsrfProtection } from '@angular/common/http';
 import { LOCALE_ID, NgModule, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import {
@@ -14,6 +14,7 @@ import {
   LucideShieldCheck
 } from '@lucide/angular';
 import { AppRoutingModule } from './app-routing-module';
+import { csrfInterceptor } from './csrf.interceptor';
 import { Shell } from './shell';
 
 registerLocaleData(localePt);
@@ -37,10 +38,8 @@ registerLocaleData(localePt);
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(
-      withXsrfConfiguration({
-        cookieName: 'XSRF-TOKEN',
-        headerName: 'X-XSRF-TOKEN'
-      })
+      withNoXsrfProtection(),
+      withInterceptors([csrfInterceptor])
     ),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
   ],
