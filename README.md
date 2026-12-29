@@ -73,7 +73,7 @@ flowchart TD
 | **API & Monitor** | ASP.NET Core (.NET 10) + `Parquet.Net 6.1.0` | Máquina de estados autônoma (`MonitorSimulacao`), leitura colunar com snapshot em memória e cache por versão (`RepositorioParquet`), ETag, Brotli/Gzip, autenticação e CSRF |
 | **Frontend** | Angular 22 + Signals + Chart.js `4.6.3` (tree-shaken) + Lucide | Tela de login, página Sobre pública, cards, tabela e gráfico interativo de 30 leituras com linha de referência, desvio e formatação `pt-BR` |
 | **Proxy & Containers** | Docker Multi-Stage Linux + Docker Compose + Caddy 2 | Isolamento de rede (`network_mode: none` para Python), TLS/HTTPS, cookies `Secure`, healthchecks, `SIGTERM` e fuso `America/Sao_Paulo` |
-| **Testes** | xUnit (.NET) + Vitest (Angular) + Python (`unittest`/integração) | 54 testes unitários .NET (Windows + Linux), 28 testes Angular, 7 suítes Python locais e 1 suíte end-to-end Docker Linux (incluindo sessão real de 300 s) |
+| **Testes** | xUnit (.NET) + Vitest (Angular) + Python (`unittest`/integração) | 57 testes unitários .NET (Windows + Linux), 37 testes Angular, 7 suítes Python locais e 1 suíte end-to-end Docker Linux (incluindo sessão real de 300 s) |
 
 ---
 
@@ -114,7 +114,7 @@ Aplicada integralmente no backend ASP.NET Core em **todos os ambientes** (inclus
 | `POST /api/simulacao/iniciar`, `/parar`, `/limpar` | `401` | `403` | Permitido (com CSRF) |
 
 - **Credenciais fora do repositório:** hashes `PBKDF2-HMAC-SHA512` com mínimo de **220.000 iterações** (OWASP), salt aleatório de 16 bytes, comparação em tempo constante e equalização de tempo. CLI dedicada: `--gerar-hash`.
-- **Sessão e CSRF:** cookie `DadosEngenharia.Sessao` (`HttpOnly`, `SameSite=Strict`, `Secure` em produção) + `IAntiforgery` nativo do ASP.NET Core (`DadosEngenharia.Antiforgery` `HttpOnly` + `ProvedorDadosSessaoCsrf` vinculando o token ao usuário, perfil e `sid` único da sessão).
+- **Sessão e CSRF:** cookie `DadosEngenharia.Sessao` (`HttpOnly`, `SameSite=Strict`, `Secure` em produção) + `IAntiforgery` nativo do ASP.NET Core (`DadosEngenharia.Antiforgery` `HttpOnly` + `ProvedorDadosSessaoCsrf` vinculando o token ao usuário, perfil e `sid` único da sessão). Nenhum cookie legível por JavaScript é emitido: o `RequestToken` trafega via JSON (`/api/auth/csrf`, `/api/auth/sessao`, `/api/auth/login`, `/api/auth/logout`), permanece apenas em memória no Angular e é anexado pelo `csrfInterceptor` somente em requisições mutantes de mesma origem para `/api/*`.
 - **Proteções adicionais:** limitador de tentativas de login (`HTTP 429` + `Retry-After`, expiração de janela e teto de memória `MaxEntradasLimitadorLogin`), cabeçalhos contra cache compartilhado (`Cache-Control: private, no-store` / `Vary: Cookie`), `AllowedHosts` *fail-closed*, `ProxyReverso` restrito à sub-rede do proxy e chaves de Data Protection persistidas em volume privado (`dados_chaves`).
 
 Consulte também [SECURITY.md](SECURITY.md).
@@ -199,10 +199,10 @@ python tests/teste_docker_linux.py
 
 | Suíte / Validação | Ambiente | Resultado medido |
 |---|---|---|
-| **xUnit .NET** (`DadosEngenharia.Server.Tests`) | Windows e Docker Linux (`net10.0`) | **54 / 54 aprovados** (`3 s` Win / `5 s` Linux) · `UtilitarioHashCli` 100%, `SimulacaoController` 100%, `ConfiguracaoHttps` 100%, `MonitorSimulacao` 94,1%, `RepositorioParquet` 95,9%, `Program.cs` 92,1% |
-| **Vitest Angular** (`app`, `login`, `sobre`) | Windows (`Angular 22.3` / `Vitest 5.1`) | **28 / 28 aprovados** (LCOV `91,0%` linhas, incl. acessibilidade WCAG 2-A) · build de produção com **0 warnings** |
-| **7 suítes Python locais** | Windows e Linux (dados e portas isolados) | **7 / 7 aprovadas** (segurança/CSRF/rate limit/cache, enriquecimento/quarentena, HTTPS, sincronização, travamento 20 s + 409, concorrência 60/60 Windows, painel otimizado · cobertura `88%`) |
-| **Docker Linux end-to-end** (`teste_docker_linux.py`) | Docker Linux (revalidado na Etapa 14 em 28/12/2026) | **Aprovado (`7 min 57 s`)** — 4 containers `healthy`, Caddy HTTPS, travas cross-container `.NET ↔ Python` (HTTP `409` e `TimeoutError` em `1,03 s`), **sessão real de `304,1 s`** (`450` registros, `150` TXT, `49` HTTP `200`, `1` HTTP `304`, `0` erros nas 50 leituras), retomada automática e persistência pós-restart ([relatório](Docs/Manual/2026-12-28-Homologacao-Docker-Linux.html)) |
+| **xUnit .NET** (`DadosEngenharia.Server.Tests`) | Windows e Docker Linux (`net10.0`) | **57 / 57 aprovados** (`5 s` Win / `6 s` Linux) · `CookiesCsrf` e `ValidarCsrfAttribute` 100%, `UtilitarioHashCli` 100%, `SimulacaoController` 100%, `ConfiguracaoHttps` 100%, `MonitorSimulacao` 94,1%, `RepositorioParquet` 95,9%, `Program.cs` 92,1% |
+| **Vitest Angular** (`app`, `login`, `sobre`, `csrf.interceptor`) | Windows (`Angular 22.3` / `Vitest 5.1`) | **37 / 37 aprovados** (LCOV `92,6%` linhas · `autenticacao.service.ts` 100%, `csrf.interceptor.ts` 100%, incl. acessibilidade WCAG 2-A e concorrência de sessão) · build de produção (`370,27 kB`) com **0 warnings** |
+| **7 suítes Python locais** | Windows e Linux (dados e portas isolados) | **7 / 7 aprovadas** (segurança/CSRF em memória/rate limit/cache, enriquecimento/quarentena, HTTPS, sincronização, travamento 20 s + 409, concorrência 60/60 Windows, painel otimizado · cobertura `88%`) |
+| **Docker Linux end-to-end** (`teste_docker_linux.py`) | Docker Linux (revalidado na Etapa 16.2 em 29/12/2026) | **Aprovado (`8 min 45 s`)** — 4 containers `healthy`, Caddy HTTPS, cookies exclusivamente `HttpOnly`/`Secure`/`SameSite=Strict` (sem `XSRF-TOKEN`), travas cross-container `.NET ↔ Python` (HTTP `409` e `TimeoutError` em `1,11 s`), **sessão real de `304,5 s`** (`450` registros, `150` TXT, `49` HTTP `200`, `1` HTTP `304`, `0` erros nas 50 leituras), retomada automática e persistência pós-restart ([relatório](Docs/Manual/2026-12-28-Homologacao-Docker-Linux.html)) |
 | **Auditoria de dependências e segredos** | NuGet + npm + `pip-audit` + Gitleaks | **0 vulnerabilidades** (NuGet, npm, Python) · **0 segredos reais** no histórico |
 
 ### Consumo de recursos medido no Docker Linux (4 containers · amostras locais)
@@ -235,10 +235,10 @@ Medido em processos isolados via `python tests/teste_painel_otimizado.py --bench
 - [x] Pipeline desacoplado Python (NumPy + Polars + Parquet) com enriquecimento, retenção 24 h, deduplicação e quarentena.
 - [x] Heartbeats independentes, duas travas de sincronização (Windows + Linux), HTTP `409` e retomada automática sem navegador.
 - [x] API .NET 10 otimizada (`/painel`), cache por versão, ETag `304`, Brotli/Gzip e Data Protection persistente.
-- [x] Segurança completa (cookie `HttpOnly`/`SameSite=Strict`/`Secure`, PBKDF2 220k OWASP, CSRF nativo + `sid`, rate limit `429`, proteção anti-cache compartilhado, `AllowedHosts` e `ProxyReverso`).
+- [x] Segurança completa (cookies exclusivamente `HttpOnly`/`SameSite=Strict`/`Secure` em produção, PBKDF2 220k OWASP, CSRF nativo + `sid` entregue em JSON e mantido apenas em memória via `csrfInterceptor`, rate limit `429`, proteção anti-cache compartilhado, `AllowedHosts` e `ProxyReverso`).
 - [x] Dashboard Angular 22 + Chart.js responsivo (`320 px`, `390 px`, desktop), localização `pt-BR`, tela de login e página Sobre pública.
 - [x] Dockerfiles multi-stage Linux com hardening de cadeia de suprimentos (`npm ci --ignore-scripts`, CLI Angular local sem `npx`, `pip --require-hashes --only-binary :all:`, `/app` somente leitura sob `root:root`), `compose.yaml`, Caddy HTTPS e validação Linux completa (incluindo sessão real de 300 s).
-- [x] Suíte de testes automatizados (54 xUnit .NET + 28 Vitest Angular com cobertura LCOV + 7 suítes Python locais com cobertura XML + 1 suíte end-to-end Docker Linux).
+- [x] Suíte de testes automatizados (57 xUnit .NET + 37 Vitest Angular com cobertura LCOV + 7 suítes Python locais com cobertura XML + 1 suíte end-to-end Docker Linux).
 - [x] Integração contínua no **GitHub Actions** (`.github/workflows/ci.yml`, `.github/workflows/homologacao-completa.yml` e `.github/workflows/validar-origem-main.yml`), análise via CI no **SonarQube Cloud** com importação das três coberturas e Quality Gate ativo na `main`, homologação Docker Linux (rápida em PR e 300 s reais em `main`/manual) e regras de proteção ativas no GitHub para `develop` (`Protecao-develop`) e `main` (`Protecao-main`).
 
 ### Planejado (ainda não implementado ou pendente de ativação)

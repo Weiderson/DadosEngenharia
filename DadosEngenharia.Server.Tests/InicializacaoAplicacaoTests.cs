@@ -124,11 +124,11 @@ public sealed class InicializacaoAplicacaoTests
         Assert.Contains("httponly", antiDevHttps, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", antiDevHttps, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=strict", antiDevHttps, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(cookiesDevHttps, c => c.StartsWith("XSRF-TOKEN=", StringComparison.Ordinal));
 
-        var xsrfDevHttps = Assert.Single(cookiesDevHttps, c => c.StartsWith($"{CookiesCsrf.NomeCookieLegivel}=", StringComparison.Ordinal));
-        Assert.DoesNotContain("httponly", xsrfDevHttps, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("secure", xsrfDevHttps, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("samesite=strict", xsrfDevHttps, StringComparison.OrdinalIgnoreCase);
+        var corpoDevHttps = await respostaEncaminhada.Content.ReadFromJsonAsync<Dictionary<string, object?>>();
+        Assert.NotNull(corpoDevHttps);
+        Assert.True(corpoDevHttps.TryGetValue("csrfToken", out var csrfDevHttps) && !string.IsNullOrWhiteSpace(csrfDevHttps?.ToString()));
 
         using var reqHealth = new HttpRequestMessage(HttpMethod.Get, "/healthz");
         reqHealth.Headers.Add("X-Forwarded-Proto", "https");
@@ -185,11 +185,7 @@ public sealed class InicializacaoAplicacaoTests
         Assert.Contains("httponly", antiDevHttp, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("secure", antiDevHttp, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=strict", antiDevHttp, StringComparison.OrdinalIgnoreCase);
-
-        var xsrfDevHttp = Assert.Single(cookiesDevHttp, c => c.StartsWith($"{CookiesCsrf.NomeCookieLegivel}=", StringComparison.Ordinal));
-        Assert.DoesNotContain("httponly", xsrfDevHttp, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("secure", xsrfDevHttp, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("samesite=strict", xsrfDevHttp, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(cookiesDevHttp, c => c.StartsWith("XSRF-TOKEN=", StringComparison.Ordinal));
 
         using var respostaStatus = await cliente.GetAsync("/api/simulacao/status");
         Assert.Equal(HttpStatusCode.Unauthorized, respostaStatus.StatusCode);
@@ -273,11 +269,7 @@ public sealed class InicializacaoAplicacaoTests
             Assert.Contains("httponly", cookieAnti, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("secure", cookieAnti, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("samesite=strict", cookieAnti, StringComparison.OrdinalIgnoreCase);
-
-            var cookieXsrf = Assert.Single(setCookiesSessao, c => c.StartsWith($"{CookiesCsrf.NomeCookieLegivel}=", StringComparison.Ordinal));
-            Assert.DoesNotContain("httponly", cookieXsrf, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("secure", cookieXsrf, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("samesite=strict", cookieXsrf, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(setCookiesSessao, c => c.StartsWith("XSRF-TOKEN=", StringComparison.Ordinal));
 
             // Sem token CSRF, login é bloqueado com 400 BadRequest.
             using var respLoginSemCsrf = await cliente.PostAsJsonAsync("/api/auth/login", new
@@ -354,7 +346,7 @@ public sealed class InicializacaoAplicacaoTests
         return token;
     }
 
-    private static async Task<(string TokenPreLogin, List<string> CookiesLogin)> AutenticarOperadorAsync(
+    private static async Task<(string TokenPreLogin, string TokenPosLogin, List<string> CookiesLogin)> AutenticarOperadorAsync(
         HttpClient cliente, string senhaOperador)
     {
         var tokenPreLogin = await ObterTokenCsrfAsync(cliente);
@@ -366,10 +358,14 @@ public sealed class InicializacaoAplicacaoTests
         using var respLogin = await cliente.SendAsync(reqLogin);
         Assert.Equal(HttpStatusCode.OK, respLogin.StatusCode);
 
+        var corpoLogin = await respLogin.Content.ReadFromJsonAsync<Dictionary<string, object?>>();
+        var tokenPosLogin = corpoLogin?["csrfToken"]?.ToString() ?? string.Empty;
+        Assert.False(string.IsNullOrWhiteSpace(tokenPosLogin));
+
         var cookiesLogin = respLogin.Headers.TryGetValues("Set-Cookie", out var valores)
             ? valores.ToList()
             : [];
-        return (tokenPreLogin, cookiesLogin);
+        return (tokenPreLogin, tokenPosLogin, cookiesLogin);
     }
 
     [Fact]
@@ -379,17 +375,14 @@ public sealed class InicializacaoAplicacaoTests
         using var _f = fabrica;
         using var _c = cliente;
 
-        var (tokenPreLogin, cookiesLogin) = await AutenticarOperadorAsync(cliente, senhaOperador);
+        var (tokenPreLogin, tokenPosLogin, cookiesLogin) = await AutenticarOperadorAsync(cliente, senhaOperador);
 
         var cookieSessao = Assert.Single(cookiesLogin, c => c.StartsWith("DadosEngenharia.Sessao=", StringComparison.Ordinal));
         Assert.Contains("httponly", cookieSessao, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", cookieSessao, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=strict", cookieSessao, StringComparison.OrdinalIgnoreCase);
-
-        var cookieXsrfLogin = Assert.Single(cookiesLogin, c => c.StartsWith($"{CookiesCsrf.NomeCookieLegivel}=", StringComparison.Ordinal));
-        Assert.DoesNotContain("httponly", cookieXsrfLogin, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("secure", cookieXsrfLogin, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("samesite=strict", cookieXsrfLogin, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(cookiesLogin, c => c.StartsWith("XSRF-TOKEN=", StringComparison.Ordinal));
+        Assert.NotEqual(tokenPreLogin, tokenPosLogin);
 
         using var respSemCsrf = await cliente.PostAsync("/api/simulacao/parar", content: null);
         Assert.Equal(HttpStatusCode.BadRequest, respSemCsrf.StatusCode);
@@ -404,11 +397,8 @@ public sealed class InicializacaoAplicacaoTests
         using var respPreLogin = await cliente.SendAsync(reqPreLogin);
         Assert.Equal(HttpStatusCode.BadRequest, respPreLogin.StatusCode);
 
-        var tokenAuth = await ObterTokenCsrfAsync(cliente);
-        Assert.NotEqual(tokenPreLogin, tokenAuth);
-
         using var reqValido = new HttpRequestMessage(HttpMethod.Post, "/api/simulacao/parar");
-        reqValido.Headers.Add(CookiesCsrf.NomeCabecalho, tokenAuth);
+        reqValido.Headers.Add(CookiesCsrf.NomeCabecalho, tokenPosLogin);
         using var respValido = await cliente.SendAsync(reqValido);
         Assert.Equal(HttpStatusCode.OK, respValido.StatusCode);
     }
@@ -420,19 +410,24 @@ public sealed class InicializacaoAplicacaoTests
         using var _f = fabrica;
         using var _c = cliente;
 
-        await AutenticarOperadorAsync(cliente, senhaOperador);
-        var tokenAuth = await ObterTokenCsrfAsync(cliente);
+        var (_, tokenAuth, _) = await AutenticarOperadorAsync(cliente, senhaOperador);
 
         using var reqLogout = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
         reqLogout.Headers.Add(CookiesCsrf.NomeCabecalho, tokenAuth);
         using var respLogout = await cliente.SendAsync(reqLogout);
         Assert.Equal(HttpStatusCode.OK, respLogout.StatusCode);
 
+        var corpoLogout = await respLogout.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+        var tokenPosLogout = Assert.Contains("token", corpoLogout!);
+        Assert.False(string.IsNullOrWhiteSpace(tokenPosLogout));
+        Assert.NotEqual(tokenAuth, tokenPosLogout);
+
         var cookiesLogout = respLogout.Headers.TryGetValues("Set-Cookie", out var setCookiesLogout)
             ? setCookiesLogout.ToList()
             : [];
         var sessaoDescartada = Assert.Single(cookiesLogout, c => c.StartsWith("DadosEngenharia.Sessao=;", StringComparison.Ordinal));
         Assert.Contains("expires=Thu, 01 Jan 1970", sessaoDescartada, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(cookiesLogout, c => c.StartsWith("XSRF-TOKEN=", StringComparison.Ordinal));
 
         using var statusPosLogout = await cliente.GetAsync("/api/simulacao/status");
         Assert.Equal(HttpStatusCode.Unauthorized, statusPosLogout.StatusCode);

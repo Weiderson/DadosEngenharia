@@ -54,12 +54,22 @@ class ClienteAutenticado:
         self.base_url = base_url.rstrip("/")
         self.cookies = CookieJar()
         self.opener = build_opener(HTTPCookieProcessor(self.cookies))
+        self._csrf_token: str | None = None
 
     def token_xsrf(self) -> str | None:
-        for c in self.cookies:
-            if c.name == "XSRF-TOKEN":
-                return c.value
-        return None
+        return self._csrf_token
+
+    def _atualizar_token_json(self, path: str, raw: bytes):
+        if not path.startswith("/api/auth/"):
+            return
+        try:
+            dados = json.loads(raw)
+        except Exception:
+            return
+        if isinstance(dados, dict):
+            tok = dados.get("csrfToken") or dados.get("token")
+            if isinstance(tok, str) and tok:
+                self._csrf_token = tok
 
     def cabecalhos_autenticados(self, incluir_csrf: bool = False) -> dict:
         hdrs = {}
@@ -85,7 +95,9 @@ class ClienteAutenticado:
         req = Request(self.base_url + path, data=body, headers=hdrs, method=method.upper())
         try:
             with self.opener.open(req, timeout=timeout) as resp:
-                return resp.status, dict(resp.headers.items()), resp.read()
+                raw = resp.read()
+                self._atualizar_token_json(path, raw)
+                return resp.status, dict(resp.headers.items()), raw
         except HTTPError as exc:
             return exc.code, dict(exc.headers.items()), exc.read()
 

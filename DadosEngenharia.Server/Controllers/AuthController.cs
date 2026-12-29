@@ -15,7 +15,8 @@ public sealed record RespostaSessao(
     bool Autenticado,
     string? Usuario,
     string? NomeExibicao,
-    string? Perfil);
+    string? Perfil,
+    string? CsrfToken = null);
 
 [ApiController]
 [Route("api/[controller]")]
@@ -24,7 +25,6 @@ public class AuthController(
     LimitadorTentativasLogin limitador,
     IAntiforgery antiforgery,
     IOptions<OpcoesAutenticacao> opcoes,
-    IWebHostEnvironment env,
     TimeProvider relogio) : ControllerBase
 {
     [HttpGet("csrf")]
@@ -32,7 +32,7 @@ public class AuthController(
     public IActionResult ObterCsrf()
     {
         AplicarSemCache();
-        var token = CookiesCsrf.Emitir(HttpContext, antiforgery, env.IsDevelopment());
+        var token = CookiesCsrf.Emitir(HttpContext, antiforgery);
         return Ok(new { token });
     }
 
@@ -41,15 +41,15 @@ public class AuthController(
     public ActionResult<RespostaSessao> ObterSessao()
     {
         AplicarSemCache();
-        CookiesCsrf.Emitir(HttpContext, antiforgery, env.IsDevelopment());
+        var token = CookiesCsrf.Emitir(HttpContext, antiforgery);
 
         if (User.Identity?.IsAuthenticated != true)
-            return Ok(new RespostaSessao(false, null, null, null));
+            return Ok(new RespostaSessao(false, null, null, null, token));
 
         var usuario = User.Identity.Name;
         var nomeExibicao = User.FindFirstValue("nome_exibicao") ?? usuario;
         var perfil = User.FindFirstValue(ClaimTypes.Role);
-        return Ok(new RespostaSessao(true, usuario, nomeExibicao, perfil));
+        return Ok(new RespostaSessao(true, usuario, nomeExibicao, perfil, token));
     }
 
     [HttpPost("login")]
@@ -96,9 +96,9 @@ public class AuthController(
 
         // Atualiza HttpContext.User antes de emitir o novo token CSRF vinculado ao usuário logado.
         HttpContext.User = principal;
-        CookiesCsrf.Emitir(HttpContext, antiforgery, env.IsDevelopment());
+        var token = CookiesCsrf.Emitir(HttpContext, antiforgery);
 
-        return Ok(new RespostaSessao(true, autenticado.Usuario, autenticado.NomeExibicao, autenticado.Perfil));
+        return Ok(new RespostaSessao(true, autenticado.Usuario, autenticado.NomeExibicao, autenticado.Perfil, token));
     }
 
     [HttpPost("logout")]
@@ -109,8 +109,8 @@ public class AuthController(
         AplicarSemCache();
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
-        CookiesCsrf.Emitir(HttpContext, antiforgery, env.IsDevelopment());
-        return Ok(new { mensagem = "Sessão encerrada com sucesso." });
+        var token = CookiesCsrf.Emitir(HttpContext, antiforgery);
+        return Ok(new { mensagem = "Sessão encerrada com sucesso.", token });
     }
 
     private void AplicarSemCache()

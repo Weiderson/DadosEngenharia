@@ -34,26 +34,15 @@ public sealed class ProvedorDadosSessaoCsrf : IAntiforgeryAdditionalDataProvider
 
 public static class CookiesCsrf
 {
-    public const string NomeCookieLegivel = "XSRF-TOKEN";
     public const string NomeCabecalho = "X-XSRF-TOKEN";
 
-    public static string Emitir(HttpContext context, IAntiforgery antiforgery, bool ambienteDesenvolvimento)
+    public static string Emitir(HttpContext context, IAntiforgery antiforgery)
     {
-        // O cookie DadosEngenharia.Antiforgery (HttpOnly, protegido por Data Protection) + o RequestToken
-        // vinculado a (CookieToken + User + sid via IAntiforgeryAdditionalDataProvider) são gerados pelo IAntiforgery nativo.
-        // O cookie XSRF-TOKEN apenas transporta o RequestToken assinado para que o Angular o envie em X-XSRF-TOKEN.
+        // O IAntiforgery nativo grava apenas o cookie DadosEngenharia.Antiforgery (HttpOnly, SameSite=Strict,
+        // SecurePolicy.Always em produção) e retorna o RequestToken vinculado a (CookieToken + User + sid).
+        // O RequestToken é devolvido apenas no JSON da API e mantido exclusivamente em memória no Angular.
         var tokens = antiforgery.GetAndStoreTokens(context);
-        var token = tokens.RequestToken ?? string.Empty;
-        context.Response.Cookies.Append(NomeCookieLegivel, token, new CookieOptions
-        {
-            HttpOnly = false,
-            IsEssential = true,
-            Path = "/",
-            Expires = null,
-            SameSite = SameSiteMode.Strict,
-            Secure = !ambienteDesenvolvimento || context.Request.IsHttps
-        });
-        return token;
+        return tokens.RequestToken ?? string.Empty;
     }
 }
 
