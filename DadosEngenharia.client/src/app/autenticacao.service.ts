@@ -113,7 +113,7 @@ export class AutenticacaoService {
           this.sessao.set(sessao);
           this.verificada.set(true);
         }),
-        map(({ sessao }) => sessao)
+        map(() => this.sessao())
       );
     });
   }
@@ -147,7 +147,7 @@ export class AutenticacaoService {
           this.sessao.set(sessao);
           this.verificada.set(true);
         }),
-        map(({ sessao }) => sessao)
+        map(() => this.sessao())
       );
     });
   }
