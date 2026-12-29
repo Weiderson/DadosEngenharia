@@ -25,7 +25,7 @@
 </header>
 <main class="home">
   <div class="hero">
-    <div class="tag">Documentação Técnica · v2.0.0 · 28 dez 2026</div>
+    <div class="tag">Documentação Técnica · v2.0.0 · 29 dez 2026</div>
     <h1>Central de manuais</h1>
     <p>Arquitetura, pipeline ETL (Polars, NumPy e Parquet), heartbeats, segurança, Docker Compose Linux, testes automatizados, CI no GitHub Actions, SonarQube Cloud e evolução planejada na AWS.</p>
     <input type="search" id="find" aria-label="Buscar nos guias" placeholder="Buscar por assunto ou comando">
@@ -34,7 +34,7 @@
 
   <div class="banner">
     <b>Implementado vs. Planejado</b>
-    <p>Pipeline ETL, API .NET 10 otimizada, autenticação/CSRF, dashboard Angular 22, Docker Compose Linux, workflows GitHub Actions, proteções ativas das branches <code>develop</code> (<code>Protecao-develop</code>) e <code>main</code> (<code>Protecao-main</code>) e <b>70 testes unitários</b> (42 xUnit .NET + 28 Vitest Angular) + <b>7 suítes Python</b> estão implementados e validados. Migração da análise automática do SonarQube Cloud para GitHub Actions, primeiro PR <code>develop → main</code>, publicação no GHCR, avaliação e deploy na EC2, histórico de eventos (SQLite/DynamoDB) e relatórios S3 + Lambda seguem pendentes.</p>
+    <p>Pipeline ETL, API .NET 10 otimizada, autenticação por cookie <code>HttpOnly</code> e CSRF em memória, dashboard Angular 22, Docker Compose Linux, workflows GitHub Actions, proteções ativas das branches <code>develop</code> (<code>Protecao-develop</code>) e <code>main</code> (<code>Protecao-main</code>), SonarQube Cloud via Actions com <b>0 apontamentos abertos</b> (PR #21 / CI #48), <b>96 testes unitários</b> (58 xUnit .NET + 38 Vitest Angular) e <b>7 suítes Python</b> estão implementados e validados. Inclusão de <code>CI · Validar origem da branch</code> em <code>Protecao-main</code>, <em>GitHub Environments</em>, publicação no GHCR, avaliação e deploy na EC2, histórico de eventos (SQLite/DynamoDB) e relatórios S3 + Lambda permanecem planejados.</p>
   </div>
 
   <div class="grid">
@@ -43,7 +43,7 @@
       <b>Arquitetura e segurança</b>
       <p>Fluxo sensor → TXT → ETL → Parquet → API → Angular, heartbeats, retomada automática, perfis Visitante/Operador, CSRF e credenciais.</p>
       <small>6 seções · Fluxogramas SVG</small>
-      <div hidden><div>Da coleta ao gráfico Coleta ETL Heartbeat Falha do ETL Dois heartbeats Polars NumPy Parquet quarentena ETag Brotli Gzip painel MonitorSimulacao simulacao.ativa simulacao.restante .simulacao.lock .processamento.lock HTTP 409 Segurança autenticação Visitante Operador cookie HttpOnly SameSite Strict CSRF XSRF-TOKEN PBKDF2-HMAC-SHA512 220000 LimitadorTentativasLogin 429 AllowedHosts ProxyReverso Caddy user-secrets --gerar-hash PowerShell iniciar-app.ps1 controlar.ps1.</div></div>
+      <div hidden><div>Da coleta ao gráfico Coleta ETL Heartbeat Falha do ETL Dois heartbeats Polars NumPy Parquet quarentena ETag Brotli Gzip painel MonitorSimulacao simulacao.ativa simulacao.restante .simulacao.lock .processamento.lock HTTP 409 Segurança autenticação Visitante Operador cookie HttpOnly SameSite Strict CSRF X-XSRF-TOKEN csrfInterceptor memoria TimeProvider SlidingExpiration LoggerMessage PBKDF2-HMAC-SHA512 220000 LimitadorTentativasLogin 429 AllowedHosts ProxyReverso Caddy user-secrets --gerar-hash PowerShell iniciar-app.ps1 controlar.ps1.</div></div>
     </a>
 
     <a class="tile" href="02-Capacidade-EC2.html">
@@ -134,11 +134,11 @@
       <div hidden><div>Homologacao Docker Linux 28/12/2026 develop 782e5a0 303,8 450 registros 150 TXT 49 HTTP 200 1 HTTP 304 166,91 MiB 212,40 MiB retomada persistencia EC2.</div></div>
     </a>
     <a class="tile" href="2026-12-23-Auditoria-Tecnica-v2.html">
-      <div class="tag">Relatório · 23–28 dez 2026 ↗</div>
+      <div class="tag">Relatório · 23–29 dez 2026 ↗</div>
       <b>Auditoria técnica v2</b>
-      <p>Revisão e evidências das Etapas 1 a 11.3 (segurança A-03, benchmark 129.600 linhas, Docker Linux 300 s, 42 xUnit, 28 Angular, CI e Sonar).</p>
-      <small>24 seções · Achados e testes</small>
-      <div hidden><div>Auditoria tecnica SOLID Clean Code A-01 A-02 A-03 M-01 M-02 M-03 M-04 M-05 M-06 M-07 B-01 B-06 I-01 I-02 I-03 42 xUnit 28 Vitest Gitleaks pip-audit publicacao publica SonarQube GitHub Actions.</div></div>
+      <p>Revisão e evidências das Etapas 1 a 18 (segurança A-03, CSRF em memória, Docker Linux 300 s com TLS validado, 58 xUnit, 38 Angular, 7 Python e 0 apontamentos no SonarQube).</p>
+      <small>31 seções · Achados e testes</small>
+      <div hidden><div>Auditoria tecnica SOLID Clean Code A-01 A-02 A-03 M-01 M-02 M-03 M-04 M-05 M-06 M-07 B-01 B-06 I-01 I-02 I-03 58 xUnit 38 Vitest Gitleaks pip-audit publicacao publica SonarQube GitHub Actions PR 20 PR 21 CI 48 LoggerMessage TLS Caddy.</div></div>
     </a>
   </div>
 

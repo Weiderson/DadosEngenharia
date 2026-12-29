@@ -1593,9 +1593,42 @@
       </ul>
     </section>
 
+    <!-- 31. CONSOLIDAÇÃO OFICIAL DAS ETAPAS 17 E 18 -->
+    <section id="s31">
+      <h2>31. Consolidação Oficial — PR #20, PR #21, CI #48 e SonarQube Cloud (29/12/2026)</h2>
+      <p>As correções da Etapa 16.3 foram integradas em <code>develop</code> e promovidas para <code>main</code> com validação completa no GitHub Actions e confirmação oficial no <a href="https://sonarcloud.io/dashboard?id=Weiderson_DadosEngenharia">SonarQube Cloud</a>:</p>
+      <ul>
+        <li><b><a href="https://github.com/Weiderson/DadosEngenharia/pull/20">PR #20</a> (<code>fix/sonar-quality → develop</code> · commit <code>0a78cee</code>):</b> CI #45 aprovada após incluir o commit complementar <code>87029e0</code>, que verifica se a imagem <code>dadosengenharia-etl:local</code> existe e executa <code>docker compose build etl</code> antes da validação TLS isolada em <code>tests/teste_docker_linux.py</code>.</li>
+        <li><b><a href="https://github.com/Weiderson/DadosEngenharia/pull/21">PR #21</a> (<code>develop → main</code> · commit <code>e0233fe</code>):</b> CI #47 e Quality Gate aprovados, sincronizando <code>main</code> e <code>develop</code> em conteúdo equivalente.</li>
+        <li><b>Execução pós-merge <a href="https://github.com/Weiderson/DadosEngenharia/actions/runs/52564197525">GitHub Actions #48</a>:</b> concluída com sucesso em <b>7 minutos e 35 segundos</b>, validando backend .NET 10, frontend Angular, suítes Python/ETL, homologação Docker Linux completa de 300 s, HTTPS/CSRF, SonarQube Cloud e <code>CI · Portão de Qualidade</code>.</li>
+      </ul>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Indicador oficial no SonarQube Cloud</th><th>Antes (Execução #43)</th><th>Depois do PR #21 (29/12/2026)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Quality Gate</td><td>Aprovado</td><td><span class="badge st-ok">Aprovado</span></td></tr>
+            <tr><td>Apontamentos abertos ou confirmados</td><td>13</td><td><b>0</b></td></tr>
+            <tr><td>Novos apontamentos / Novos Security Hotspots</td><td>0 / 0</td><td><b>0 / 0</b></td></tr>
+            <tr><td>Cobertura do código novo</td><td>96,2%</td><td><b>100%</b></td></tr>
+            <tr><td>Cobertura geral (Overall Code)</td><td>81,6%</td><td><b>81,5%</b></td></tr>
+            <tr><td>Duplicação do código novo / geral</td><td>0% / 0,3%</td><td><b>0% / 0,3%</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><b>Nota sobre a cobertura geral (<code>81,6% → 81,5%</code>):</b> a média global pondera todas as linhas e condições executáveis do repositório; alterações no total de linhas ou condições avaliadas podem deslocar a média em décimos de ponto percentual mesmo com 100% de cobertura no código novo. Sem cruzar os relatórios arquivo a arquivo, não se atribui essa diferença a uma causa isolada.</li>
+        <li><b>Limite da análise estática:</b> zero apontamentos no SonarQube Cloud confirma conformidade com as regras configuradas, mas não oferece garantia absoluta contra vulnerabilidades ou defeitos — testes automatizados, revisão de código e auditorias de dependências continuam obrigatórios.</li>
+        <li><b>Consolidação e separação documental (Etapas 18 e 18.1):</b> manuais públicos atualizados com os resultados oficiais dos PRs #20/#21 e da execução #48, mantendo o material exclusivamente pessoal separado em diretório independente fora do Git e preservando todos os fluxogramas públicos intactos.</li>
+        <li><b>Validação Docker em ambiente limpo (Etapa 18.2):</b> comprovada em daemon Linux descartável (<code>docker:29-dind</code>, zero imagens prévias) sem alterar recursos do host: <b>Cenário A</b> (imagem ausente → build preventivo automático em 25 s → validação TLS isolada → homologação completa de 300 s reais em 8 min 53 s totais, 450 registros, 150 TXT, 145 HTTP 200, 3 HTTP 304, 0 erros, sub-rede <code>172.19.67.0/24</code>); <b>Cenário B</b> (imagem já existente → sem rebuild desnecessário, mesmo ID/timestamp, 55 s, sub-rede <code>172.19.119.0/24</code>); <b>Cenário C</b> (falha de build simulada com mock → interrupção imediata com erro claro sem invocar validação TLS).</li>
+        <li><b>Auditoria das proteções do GitHub (Etapa 18.3):</b> consulta somente leitura às rulesets confirmou <code>Protecao-develop</code> (id <code>30708042</code>) e <code>Protecao-main</code> (id <code>30709732</code>) ativas, sem regras clássicas sobrepostas, <code>bypass_actors: []</code> e com ambos os checks (<code>CI · Portão de Qualidade</code> e <code>CI · Validar origem da branch</code>) já ativos na <code>main</code>. Identificada causa real da liberação temporária do botão de merge durante o PR #21 (janela de 2 min 06 s entre <code>16:27:30Z</code> e <code>16:29:36Z</code>): o mesmo nome <code>CI · Portão de Qualidade</code> é publicado pelo evento <code>push</code> em <code>develop</code> (sem Sonar) e pelo <code>pull_request</code> para <code>main</code> no mesmo SHA <code>0a78cee</code>. Recomendada separação de nomes entre <code>pull_request</code> e <code>push</code> e exigência explícita de <code>RES_SONAR == "success"</code> na <code>main</code> em etapa dedicada de CI.</li>
+      </ul>
+    </section>
+
     <footer>
       <a href="index.html">← Central de manuais</a>
-      <span>Auditoria técnica + Etapas 1 a 16.3 · 29 dez 2026 · Evidências preservadas</span>
+      <span>Auditoria técnica + Etapas 1 a 18 · 29 dez 2026 · Evidências preservadas</span>
     </footer>
   </div>
 </main>
