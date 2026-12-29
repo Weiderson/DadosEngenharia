@@ -441,7 +441,7 @@ def testar_production_cookies_seguros():
             token = json.loads(body1)["token"]
             set_cookies_1 = r1.headers.get_all("Set-Cookie") or []
             assert any("DadosEngenharia.Antiforgery=" in c and "httponly" in c.lower() and "secure" in c.lower() and "samesite=strict" in c.lower() for c in set_cookies_1), set_cookies_1
-            assert any("XSRF-TOKEN=" in c and "secure" in c.lower() and "samesite=strict" in c.lower() for c in set_cookies_1), set_cookies_1
+            assert not any("XSRF-TOKEN=" in c for c in set_cookies_1), set_cookies_1
             cookie_hdr = "; ".join(c.split(";", 1)[0] for c in set_cookies_1)
 
             payload = json.dumps({"usuario": USUARIO_OPERADOR, "senha": SENHA_OPERADOR}).encode("utf-8")

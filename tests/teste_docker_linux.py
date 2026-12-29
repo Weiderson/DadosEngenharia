@@ -53,12 +53,22 @@ class ClienteHttpsInseguro:
             HTTPSHandler(context=self.ctx),
             HTTPCookieProcessor(self.cookies),
         )
+        self._csrf_token: str | None = None
 
     def token_xsrf(self) -> str | None:
-        for c in self.cookies:
-            if c.name == "XSRF-TOKEN":
-                return c.value
-        return None
+        return self._csrf_token
+
+    def _atualizar_token_json(self, path: str, raw: bytes):
+        if not path.startswith("/api/auth/"):
+            return
+        try:
+            dados = json.loads(raw)
+        except Exception:
+            return
+        if isinstance(dados, dict):
+            tok = dados.get("csrfToken") or dados.get("token")
+            if isinstance(tok, str) and tok:
+                self._csrf_token = tok
 
     def request(self, method: str, path: str, body: bytes | None = None,
                 headers: dict | None = None, enviar_csrf: bool = True, timeout: float = 15):
@@ -73,7 +83,9 @@ class ClienteHttpsInseguro:
         req = Request(self.base_url + path, data=body, headers=hdrs, method=method.upper())
         try:
             with self.opener.open(req, timeout=timeout) as resp:
-                return resp.status, dict(resp.headers.items()), resp.read()
+                raw = resp.read()
+                self._atualizar_token_json(path, raw)
+                return resp.status, dict(resp.headers.items()), raw
         except HTTPError as exc:
             return exc.code, dict(exc.headers.items()), exc.read()
 
@@ -288,7 +300,7 @@ def executar(rodar_300s: bool = True):
                 tok_c = json.loads(r_c.read())["token"]
                 sc_1 = r_c.headers.get_all("Set-Cookie") or []
                 assert any("DadosEngenharia.Antiforgery=" in c and "secure" in c.lower() and "httponly" in c.lower() and "samesite=strict" in c.lower() for c in sc_1), sc_1
-                assert any("XSRF-TOKEN=" in c and "secure" in c.lower() and "samesite=strict" in c.lower() for c in sc_1), sc_1
+                assert not any("XSRF-TOKEN=" in c for c in sc_1), sc_1
                 ck_hdr = "; ".join(c.split(";", 1)[0] for c in sc_1)
 
                 conn_tls.request(
