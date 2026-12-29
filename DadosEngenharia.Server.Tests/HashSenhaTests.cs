@@ -51,8 +51,11 @@ public sealed class HashSenhaTests
     [Fact]
     public void EqualizarTempoVerificacao_AceitaSenhaVaziaOuPreenchidaSemExcecao()
     {
-        HashSenha.EqualizarTempoVerificacao(string.Empty);
-        HashSenha.EqualizarTempoVerificacao("senha-teste");
+        var erroVazia = Record.Exception(() => HashSenha.EqualizarTempoVerificacao(string.Empty));
+        var erroPreenchida = Record.Exception(() => HashSenha.EqualizarTempoVerificacao("senha-teste"));
+
+        Assert.Null(erroVazia);
+        Assert.Null(erroPreenchida);
     }
 
     [Fact]
