@@ -28,6 +28,7 @@ import polars as pl
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _auth_helper import ClienteAutenticado, env_usuarios_teste
+from _comparacao import assert_medicao_proxima, validar_limites_comparacao_float
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -141,6 +142,7 @@ def iniciar_api(tmp: Path, dados: Path):
 
 
 def testar_funcional(tmp: Path):
+    validar_limites_comparacao_float()
     dados = tmp / "dados_func"
     dados.mkdir()
     pq = dados / "dados_campo.parquet"
@@ -228,8 +230,8 @@ def testar_funcional(tmp: Path):
         assert st_upd == 200 and hdr_upd["etag"] != hdr_p2["etag"]
         painel_upd = json.loads(body_upd)
         assert painel_upd["totalRegistros"] == 2
-        assert painel_upd["serieGrafico"][0]["valorReferencia"] == 0.0
-        assert painel_upd["serieGrafico"][0]["desvioReferencia"] == -0.75
+        assert_medicao_proxima(painel_upd["serieGrafico"][0]["valorReferencia"], 0.0, "referencia zero painel")
+        assert_medicao_proxima(painel_upd["serieGrafico"][0]["desvioReferencia"], -0.75, "desvio negativo painel")
 
         # Limpeza via API invalida cache e faz /painel retornar 404
         st_limp, _, _, _, _ = requisitar(f"{base}/Simulacao/limpar", method="POST", headers=auth)
