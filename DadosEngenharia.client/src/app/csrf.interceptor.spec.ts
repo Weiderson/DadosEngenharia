@@ -309,6 +309,25 @@ describe('csrfInterceptor e token antifalsificação em memória', () => {
     expect(erroDuranteLogout!.error?.codigo).toBe(CODIGO_ERRO_CSRF_INDISPONIVEL);
   });
 
+  it('emite a sessão anônima se a resposta autenticada chegar após a invalidação', () => {
+    const acessos: boolean[] = [];
+    auth.carregarSessao().subscribe(sessao => acessos.push(sessao.autenticado));
+    const pendente = controller.expectOne('/api/auth/sessao');
+
+    auth.invalidarSessaoLocal();
+    pendente.flush({
+      autenticado: true,
+      usuario: 'operador',
+      nomeExibicao: 'Operador',
+      perfil: 'Operador',
+      csrfToken: 'tok-obsoleto'
+    });
+
+    expect(acessos).toEqual([false]);
+    expect(auth.autenticado()).toBe(false);
+    expect(auth.obterTokenCsrfAtual()).toBeNull();
+  });
+
   it('impede que respostas atrasadas sobrescrevam sessão ou token após login, logout e troca de usuário', () => {
     // 1. carregarSessao atrasado não sobrescreve login concluído
     auth.carregarSessao().subscribe();
