@@ -24,7 +24,8 @@ public class AuthController(
     LimitadorTentativasLogin limitador,
     IAntiforgery antiforgery,
     IOptions<OpcoesAutenticacao> opcoes,
-    IWebHostEnvironment env) : ControllerBase
+    IWebHostEnvironment env,
+    TimeProvider relogio) : ControllerBase
 {
     [HttpGet("csrf")]
     [AllowAnonymous]
@@ -85,7 +86,7 @@ public class AuthController(
         {
             IsPersistent = false,
             AllowRefresh = false,
-            ExpiresUtc = DateTimeOffset.UtcNow.Add(opcoes.Value.ObterDuracaoSessao())
+            ExpiresUtc = relogio.GetUtcNow().Add(opcoes.Value.ObterDuracaoSessao())
         };
 
         await HttpContext.SignInAsync(
