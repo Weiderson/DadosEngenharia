@@ -141,7 +141,9 @@ export class AutenticacaoService {
           csrfToken: extrairTokenObjeto(res, 'csrfToken')
         })),
         tap(({ sessao, csrfToken }) => {
-          if (geracao !== this.geracaoSessao) return;
+          if (geracao !== this.geracaoSessao) {
+            throw new Error('A tentativa de login foi substituída por outra sessão.');
+          }
           this.iniciarTransicaoSessao();
           this.atualizarTokenCsrf(csrfToken);
           this.sessao.set(sessao);
