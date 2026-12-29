@@ -487,6 +487,11 @@ def executar(rodar_300s: bool = True):
         limpar_redes_probe_orfas()
 
         try:
+            # A execução direta pode começar sem a imagem que a CI já constrói.
+            imagem_etl = run(["docker", "image", "inspect", "dadosengenharia-etl:local"], check=False)
+            if imagem_etl.returncode != 0:
+                compose(["build", "etl"], env=env_base, timeout=600)
+
             validar_verificacao_cliente_tls_isolada(Path(tmp))
             print("OK validação TLS isolada no cliente: CA confiável+localhost aceito; CA não confiável rejeitada; hostname incompatível rejeitado (verify_code=62)")
 
