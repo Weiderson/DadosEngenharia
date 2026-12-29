@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using DadosEngenharia.Server.Seguranca;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -178,5 +179,65 @@ public sealed class HashSenhaTests
         };
         Assert.Equal(TimeSpan.FromSeconds(15), emSegundos.ObterDuracaoSessao());
         Assert.Equal(TimeSpan.FromSeconds(10), emSegundos.ObterJanelaBloqueio());
+    }
+
+    [Fact]
+    public void ServicoAutenticacao_RegistraLogsEstruturadosSemExporCredenciaisERespeitaNivelHabilitado()
+    {
+        const string senhaSegredo = "Operador#Segredo2026!";
+        var hashOp = HashSenha.Gerar(senhaSegredo);
+        var opcoes = Options.Create(new OpcoesAutenticacao
+        {
+            Usuarios =
+            [
+                new UsuarioConfigurado { Usuario = "operador", NomeExibicao = "Operador Demo", Perfil = PerfisAcesso.Operador, SenhaHash = hashOp },
+                new UsuarioConfigurado { Usuario = "hashruim", Perfil = PerfisAcesso.Visitante, SenhaHash = "texto-puro-secreto" },
+                new UsuarioConfigurado { Usuario = "dup", Perfil = PerfisAcesso.Visitante, SenhaHash = hashOp },
+                new UsuarioConfigurado { Usuario = "DUP", Perfil = PerfisAcesso.Operador, SenhaHash = hashOp }
+            ]
+        });
+
+        var loggerAtivo = new LoggerCaptura<ServicoAutenticacao>(habilitado: true);
+        var servicoAtivo = new ServicoAutenticacao(opcoes, loggerAtivo);
+
+        Assert.NotNull(servicoAtivo.ValidarCredenciais("  operador ", senhaSegredo));
+        Assert.Null(servicoAtivo.ValidarCredenciais("hashruim", senhaSegredo));
+        Assert.Null(servicoAtivo.ValidarCredenciais("dup", senhaSegredo));
+
+        Assert.Equal(3, loggerAtivo.Registros.Count);
+        Assert.Contains(loggerAtivo.Registros, r => r.Nivel == LogLevel.Information && r.Mensagem.Contains("operador") && r.Mensagem.Contains(PerfisAcesso.Operador));
+        Assert.Contains(loggerAtivo.Registros, r => r.Nivel == LogLevel.Warning && r.Mensagem.Contains("hashruim") && r.Mensagem.Contains("PBKDF2-SHA512"));
+        Assert.Contains(loggerAtivo.Registros, r => r.Nivel == LogLevel.Warning && r.Mensagem.Contains("dup"));
+        Assert.All(loggerAtivo.Registros, r =>
+        {
+            Assert.DoesNotContain(senhaSegredo, r.Mensagem);
+            Assert.DoesNotContain(hashOp, r.Mensagem);
+            Assert.DoesNotContain("texto-puro-secreto", r.Mensagem);
+        });
+
+        // Quando logging está desabilitado, LoggerMessage não registra entradas nem avalia argumentos extras
+        var loggerDesabilitado = new LoggerCaptura<ServicoAutenticacao>(habilitado: false);
+        var servicoDesabilitado = new ServicoAutenticacao(opcoes, loggerDesabilitado);
+        Assert.NotNull(servicoDesabilitado.ValidarCredenciais("operador", senhaSegredo));
+        Assert.Empty(loggerDesabilitado.Registros);
+    }
+
+    private sealed class LoggerCaptura<T>(bool habilitado) : ILogger<T>
+    {
+        public List<(LogLevel Nivel, string Mensagem)> Registros { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => habilitado;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            Registros.Add((logLevel, formatter(state, exception)));
+        }
     }
 }

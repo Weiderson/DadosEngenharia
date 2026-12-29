@@ -10,13 +10,17 @@ Uso:
 """
 from datetime import datetime, timedelta, timezone
 from http.client import HTTPConnection, HTTPSConnection
+import ipaddress
 import json
 import os
 from pathlib import Path
+import secrets
+import socket
 import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from urllib.request import HTTPCookieProcessor, HTTPSHandler, build_opener
 
@@ -31,31 +35,338 @@ from _auth_helper import (
     USUARIO_VISITANTE,
     env_usuarios_teste,
 )
+from _comparacao import assert_medicao_proxima, validar_limites_comparacao_float
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJETO = "dadosengenharia_teste"
 HTTP_PORT = 18480
 HTTPS_PORT = 18443
-SUBNET = "172.30.241.0/24"
+CAMINHO_CA_INTERNA_CADDY = "/data/caddy/pki/authorities/local/root.crt"
 
 
-class ClienteHttpsInseguro(ClienteAutenticado):
-    """Cliente HTTPS contra o Caddy local (tls internal) com gerenciamento de cookies e CSRF."""
+class ClienteHttpsConfiavel(ClienteAutenticado):
+    """Cliente HTTPS validado pela CA interna temporária do Caddy com cookies e CSRF."""
 
-    def __init__(self, base_url: str):
+    def __init__(self, base_url: str, ssl_context: ssl.SSLContext):
         super().__init__(base_url)
-        self.ctx = ssl.create_default_context()
-        self.ctx.check_hostname = False
-        self.ctx.verify_mode = ssl.CERT_NONE
+        self.ctx = ssl_context
         self.opener = build_opener(
             HTTPSHandler(context=self.ctx),
             HTTPCookieProcessor(self.cookies),
         )
 
-    def obter_csrf(self):
-        st, hdrs, raw = self.request("GET", "/api/auth/csrf")
-        assert st == 200, (st, raw)
-        return json.loads(raw)["token"], hdrs
+
+def listar_subredes_docker(ignorar_prefixo: str = "") -> list[ipaddress.IPv4Network]:
+    """Lê as sub-redes IPv4 atualmente alocadas nas redes Docker existentes no host."""
+    ids = run(["docker", "network", "ls", "-q"]).stdout.split()
+    if not ids:
+        return []
+    out = run([
+        "docker", "network", "inspect",
+        "--format", "{{.Name}}|{{range .IPAM.Config}}{{.Subnet}} {{end}}",
+        *ids,
+    ]).stdout.splitlines()
+    subredes: list[ipaddress.IPv4Network] = []
+    for linha in out:
+        if "|" not in linha:
+            continue
+        nome, blocos = linha.split("|", 1)
+        if ignorar_prefixo and nome.startswith(ignorar_prefixo):
+            continue
+        for cidr in blocos.split():
+            try:
+                rede = ipaddress.ip_network(cidr, strict=False)
+                if isinstance(rede, ipaddress.IPv4Network):
+                    subredes.append(rede)
+            except ValueError:
+                continue
+    return subredes
+
+
+def limpar_redes_probe_orfas() -> None:
+    """Remove apenas redes transitórias de sonda criadas por este projeto de teste."""
+    prefixo = f"{PROJETO}_probe_"
+    nomes = run(["docker", "network", "ls", "--format", "{{.Name}}"], check=False).stdout.splitlines()
+    for nome in nomes:
+        if nome.startswith(prefixo):
+            run(["docker", "network", "rm", nome], check=False)
+
+
+def selecionar_subrede_teste(
+    excluir: set[str] | None = None,
+    override_cidr: str | None = None,
+) -> str:
+    """Resolve uma sub-rede /24 privada sem conflito com redes Docker ativas.
+
+    Aceita sobrescrita via DADOS_PROXY_SUBNET (ou override_cidr); quando ausente, solicita uma
+    alocação dinâmica ao IPAM do Docker em rede transitória com sufixo aleatório (removida em
+    finally), filtra blocos /24 já ocupados ou previamente tentados e escolhe aleatoriamente um
+    bloco /24 livre para reduzir colisão entre execuções simultâneas.
+    """
+    existentes = listar_subredes_docker(ignorar_prefixo=PROJETO)
+    excluidas = {ipaddress.ip_network(c, strict=False) for c in (excluir or set())}
+    override = (
+        (os.environ.get("DADOS_PROXY_SUBNET") if override_cidr is None else override_cidr) or ""
+    ).strip()
+    if override:
+        rede = ipaddress.ip_network(override, strict=False)
+        if not isinstance(rede, ipaddress.IPv4Network) or not rede.is_private:
+            raise ValueError(f"DADOS_PROXY_SUBNET deve ser uma sub-rede IPv4 privada válida: {override!r}")
+        for ativa in existentes:
+            if rede.overlaps(ativa):
+                raise RuntimeError(f"DADOS_PROXY_SUBNET {rede} conflita com rede Docker existente {ativa}")
+        return str(rede)
+
+    rede_probe = f"{PROJETO}_probe_{os.getpid()}_{secrets.token_hex(4)}"
+    run(["docker", "network", "create", "--driver", "bridge", rede_probe])
+    try:
+        cidr = run([
+            "docker", "network", "inspect",
+            "--format", "{{(index .IPAM.Config 0).Subnet}}",
+            rede_probe,
+        ]).stdout.strip()
+    finally:
+        run(["docker", "network", "rm", rede_probe], check=False)
+
+    if not cidr:
+        raise RuntimeError("Docker IPAM não retornou sub-rede ao alocar rede transitória de teste.")
+
+    alocada = ipaddress.ip_network(cidr, strict=False)
+    if not isinstance(alocada, ipaddress.IPv4Network):
+        raise RuntimeError(f"Sub-rede inesperada retornada pelo Docker IPAM: {cidr!r}")
+
+    candidatas = [alocada] if alocada.prefixlen >= 24 else list(alocada.subnets(new_prefix=24))
+    livres = [
+        c for c in candidatas
+        if not any(c.overlaps(ativa) for ativa in existentes)
+        and not any(c.overlaps(ant) for ant in excluidas)
+    ]
+    if not livres:
+        raise RuntimeError(f"Nenhuma sub-rede /24 livre encontrada em {alocada} sem conflito com {existentes}")
+    return str(secrets.choice(livres))
+
+
+def subir_compose_com_subrede_dinamica(env_base: dict, max_tentativas: int = 3) -> tuple[dict, str]:
+    """Sobe o stack isolado alocando sub-rede /24 livre e tratando corrida rara de sobreposição IPAM."""
+    override_manual = bool((os.environ.get("DADOS_PROXY_SUBNET") or "").strip())
+    tentadas: set[str] = set()
+    ultimo_erro = ""
+    for tentativa in range(1, max_tentativas + 1):
+        subrede = selecionar_subrede_teste(excluir=tentadas)
+        env = dict(env_base, DADOS_PROXY_SUBNET=subrede)
+        print(f"0. Sub-rede isolada alocada para homologação (tentativa {tentativa}/{max_tentativas}): {subrede}")
+        res = compose(["up", "-d"], env=env, check=False, timeout=180)
+        if res.returncode == 0:
+            return env, subrede
+        ultimo_erro = f"STDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}"
+        sobreposicao = "pool overlaps" in res.stderr.lower() or "overlaps with other" in res.stderr.lower()
+        compose(["down", "-v"], env=env, check=False, timeout=60)
+        if override_manual or not sobreposicao or tentativa == max_tentativas:
+            raise RuntimeError(f"Falha ao iniciar compose na sub-rede {subrede}:\n{ultimo_erro}")
+        tentadas.add(subrede)
+    raise RuntimeError(f"Não foi possível alocar sub-rede livre após {max_tentativas} tentativas:\n{ultimo_erro}")
+
+
+def validar_selecao_subrede_dinamica() -> None:
+    """Valida alocação dinâmica /24, rejeição de CIDR inválido/conflitante, exclusão e limpeza de sondas."""
+    sub1 = selecionar_subrede_teste(override_cidr="")
+    rede1 = ipaddress.ip_network(sub1, strict=False)
+    assert isinstance(rede1, ipaddress.IPv4Network) and rede1.is_private and rede1.prefixlen >= 24, sub1
+
+    # Exclusão de sub-rede previamente tentada força outra escolha livre
+    sub2 = selecionar_subrede_teste(excluir={sub1}, override_cidr="")
+    assert sub2 != sub1, (sub1, sub2)
+
+    # CIDR malformado deve ser rejeitado
+    try:
+        selecionar_subrede_teste(override_cidr="cidr-invalido")
+        raise AssertionError("CIDR inválido deveria ter sido rejeitado.")
+    except ValueError:
+        pass
+
+    # Conflito com rede Docker já ativa no host deve ser detectado
+    existentes = listar_subredes_docker(ignorar_prefixo=PROJETO)
+    if existentes:
+        try:
+            selecionar_subrede_teste(override_cidr=str(existentes[0]))
+            raise AssertionError(f"Conflito com rede ativa {existentes[0]} deveria ter sido detectado.")
+        except RuntimeError:
+            pass
+
+    # Nenhuma rede transitória de sonda pode permanecer órfã
+    prefixo = f"{PROJETO}_probe_"
+    ativas = [n for n in run(["docker", "network", "ls", "--format", "{{.Name}}"]).stdout.splitlines() if n.startswith(prefixo)]
+    assert not ativas, f"Redes de sonda não foram limpas: {ativas}"
+
+
+def extrair_ca_caddy(env: dict, destino_pem: Path, prazo_s: float = 30.0) -> Path:
+    """Extrai somente o certificado público da CA interna do Caddy para pasta temporária."""
+    def _ler_certificado():
+        res = compose(["exec", "-T", "caddy", "cat", CAMINHO_CA_INTERNA_CADDY], env=env, check=False)
+        conteudo = res.stdout.strip()
+        if res.returncode == 0 and "-----BEGIN CERTIFICATE-----" in conteudo and "-----END CERTIFICATE-----" in conteudo:
+            return conteudo
+        return None
+
+    pem = aguardar_condicao(_ler_certificado, "certificado raiz público da CA interna do Caddy", prazo_s=prazo_s)
+    assert "PRIVATE KEY" not in pem, "Apenas o certificado público deve ser extraído da CA do Caddy."
+    destino_pem.write_text(pem + "\n", encoding="utf-8")
+    return destino_pem
+
+
+def criar_contexto_tls_confiavel(ca_pem: Path) -> ssl.SSLContext:
+    """Cria SSLContext com validação estrita de cadeia de certificação e hostname."""
+    ctx = ssl.create_default_context(cafile=str(ca_pem))
+    assert ctx.verify_mode == ssl.CERT_REQUIRED
+    assert ctx.check_hostname is True
+    return ctx
+
+
+def gerar_certificados_teste_isolados(destino: Path) -> tuple[Path, Path, Path]:
+    """Gera CA e certificado efêmero para 'DNS:localhost' usando OpenSSL da imagem ETL local.
+
+    Todos os arquivos ficam restritos ao TemporaryDirectory da execução e são removidos ao final,
+    sem tocar a chave privada do Caddy nem a confiança global do sistema operacional.
+    """
+    script = (
+        "set -eu\n"
+        "d=$(mktemp -d)\n"
+        "trap 'rm -rf \"$d\"' EXIT\n"
+        "openssl req -x509 -newkey rsa:2048 -nodes -days 1 "
+        "-keyout \"$d/ca.key\" -out \"$d/ca.crt\" "
+        "-subj '/CN=DadosEngenharia-CA-Teste' "
+        "-addext 'basicConstraints=critical,CA:TRUE' "
+        "-addext 'keyUsage=critical,keyCertSign,cRLSign' >/dev/null 2>&1\n"
+        "openssl req -newkey rsa:2048 -nodes "
+        "-keyout \"$d/srv.key\" -out \"$d/srv.csr\" "
+        "-subj '/CN=localhost' >/dev/null 2>&1\n"
+        "printf 'subjectAltName=DNS:localhost\\nbasicConstraints=CA:FALSE\\n"
+        "keyUsage=digitalSignature\\nextendedKeyUsage=serverAuth\\n' > \"$d/ext.cnf\"\n"
+        "openssl x509 -req -in \"$d/srv.csr\" -CA \"$d/ca.crt\" -CAkey \"$d/ca.key\" -CAcreateserial "
+        "-out \"$d/srv.crt\" -days 1 -extfile \"$d/ext.cnf\" >/dev/null 2>&1\n"
+        "echo '===CA_CRT==='; cat \"$d/ca.crt\"\n"
+        "echo '===SRV_CRT==='; cat \"$d/srv.crt\"\n"
+        "echo '===SRV_KEY==='; cat \"$d/srv.key\"\n"
+    )
+    res = run(["docker", "run", "--rm", "--entrypoint", "sh", "dadosengenharia-etl:local", "-c", script], timeout=30)
+    partes: dict[str, list[str]] = {}
+    atual = None
+    for linha in res.stdout.splitlines():
+        if linha in ("===CA_CRT===", "===SRV_CRT===", "===SRV_KEY==="):
+            atual = linha
+            partes[atual] = []
+        elif atual is not None:
+            partes[atual].append(linha)
+
+    ca_crt = destino / "teste_ca.pem"
+    srv_crt = destino / "teste_srv.pem"
+    srv_key = destino / "teste_srv.key"
+    ca_crt.write_text("\n".join(partes["===CA_CRT==="]) + "\n", encoding="utf-8")
+    srv_crt.write_text("\n".join(partes["===SRV_CRT==="]) + "\n", encoding="utf-8")
+    srv_key.write_text("\n".join(partes["===SRV_KEY==="]) + "\n", encoding="utf-8")
+    return ca_crt, srv_crt, srv_key
+
+
+def validar_verificacao_cliente_tls_isolada(tmp_dir: Path) -> None:
+    """Comprova isoladamente e de forma determinística a validação TLS executada pelo cliente Python.
+
+    Um servidor TLS local efêmero apresenta um certificado válido para DNS:localhost assinado por
+    uma CA de teste temporária, comprovando separadamente os três cenários exigidos no cliente:
+      1. Certificado confiável + hostname correto ('localhost'): aceito.
+      2. Certificado não confiável (CA ausente no trust store): rejeitado com SSLCertVerificationError
+         por erro de cadeia/emissor (verify_code != 62).
+      3. Certificado confiável + hostname incompatível: rejeitado pelo CLIENTE com
+         SSLCertVerificationError especificamente por hostname mismatch (verify_code == 62).
+    """
+    ca_crt, srv_crt, srv_key = gerar_certificados_teste_isolados(tmp_dir)
+    ctx_srv = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx_srv.minimum_version = ssl.TLSVersion.TLSv1_2
+    ctx_srv.load_cert_chain(certfile=str(srv_crt), keyfile=str(srv_key))
+
+    srv_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv_sock.bind(("127.0.0.1", 0))
+    srv_sock.listen(5)
+    srv_sock.settimeout(10.0)
+    porta = srv_sock.getsockname()[1]
+    parar = threading.Event()
+
+    def _servir():
+        while not parar.is_set():
+            try:
+                conn, _ = srv_sock.accept()
+            except OSError:
+                break
+            with conn:
+                conn.settimeout(5.0)
+                try:
+                    with ctx_srv.wrap_socket(conn, server_side=True) as tls_conn:
+                        tls_conn.sendall(b"TLS_OK")
+                except OSError:
+                    pass
+
+    t_srv = threading.Thread(target=_servir, daemon=True)
+    t_srv.start()
+    try:
+        ctx_confiavel = criar_contexto_tls_confiavel(ca_crt)
+
+        # 1. Certificado confiável + hostname correto ('localhost') -> aceito
+        with socket.create_connection(("127.0.0.1", porta), timeout=5) as s_ok:
+            with ctx_confiavel.wrap_socket(s_ok, server_hostname="localhost") as tls_ok:
+                assert tls_ok.recv(16) == b"TLS_OK"
+
+        # 2. Certificado não confiável -> rejeitado com SSLCertVerificationError de CA/emissor
+        ctx_padrao = ssl.create_default_context()
+        erro_ca: ssl.SSLCertVerificationError | None = None
+        try:
+            with socket.create_connection(("127.0.0.1", porta), timeout=5) as s_ca:
+                with ctx_padrao.wrap_socket(s_ca, server_hostname="localhost"):
+                    raise AssertionError("Certificado não confiável deveria ter sido rejeitado.")
+        except ssl.SSLCertVerificationError as exc:
+            erro_ca = exc
+        assert erro_ca is not None
+        msg_ca = f"{erro_ca.verify_message} {erro_ca}".lower()
+        assert erro_ca.verify_code != 62 and (
+            "self-signed" in msg_ca or "local issuer" in msg_ca or "certificate verify failed" in msg_ca
+        ), f"Causa inesperada para CA não confiável: code={erro_ca.verify_code}, msg={erro_ca!r}"
+
+        # 3. Certificado confiável + hostname incompatível -> rejeitado pelo CLIENTE (verify_code 62)
+        erro_host: ssl.SSLCertVerificationError | None = None
+        try:
+            with socket.create_connection(("127.0.0.1", porta), timeout=5) as s_host:
+                with ctx_confiavel.wrap_socket(s_host, server_hostname="host-incompativel.dadosengenharia.invalid"):
+                    raise AssertionError("Hostname incompatível deveria ter sido rejeitado pelo cliente.")
+        except ssl.SSLCertVerificationError as exc:
+            erro_host = exc
+        assert erro_host is not None
+        msg_host = f"{erro_host.verify_message} {erro_host}".lower()
+        assert erro_host.verify_code == 62 and (
+            "hostname mismatch" in msg_host or "doesn't match" in msg_host
+        ), f"Esperado X509_V_ERR_HOSTNAME_MISMATCH (62), recebeu code={erro_host.verify_code}, msg={erro_host!r}"
+    finally:
+        parar.set()
+        srv_sock.close()
+        t_srv.join(timeout=5)
+
+
+def validar_tls_caddy(porta_https: int, ctx_confiavel: ssl.SSLContext) -> None:
+    """Comprova contra o Caddy real aceitação da CA interna para 'localhost' e rejeição de CA não confiável."""
+    # 1. Certificado da CA interna do Caddy para 'localhost' deve ser aceito
+    with socket.create_connection(("127.0.0.1", porta_https), timeout=10) as raw_sock:
+        with ctx_confiavel.wrap_socket(raw_sock, server_hostname="localhost") as tls_sock:
+            cert = tls_sock.getpeercert() or {}
+            sans = cert.get("subjectAltName", ())
+            assert ("DNS", "localhost") in sans, f"SAN esperado ausente no certificado do Caddy: {sans}"
+
+    # 2. Sem a CA interna do Caddy (trust store padrão), o cliente deve rejeitar com SSLCertVerificationError
+    ctx_padrao = ssl.create_default_context()
+    erro_ca: ssl.SSLCertVerificationError | None = None
+    try:
+        with socket.create_connection(("127.0.0.1", porta_https), timeout=10) as raw_sock:
+            with ctx_padrao.wrap_socket(raw_sock, server_hostname="localhost"):
+                raise AssertionError("Conexão TLS com CA não confiável deveria ter sido rejeitada.")
+    except ssl.SSLCertVerificationError as exc:
+        erro_ca = exc
+    assert erro_ca is not None and erro_ca.verify_code != 62, erro_ca
 
 
 def run(cmd: list[str], env: dict | None = None, check: bool = True, timeout: int = 120) -> subprocess.CompletedProcess:
@@ -125,7 +436,7 @@ def aguardar_condicao(fn, descricao: str, prazo_s: float = 30.0, passo_s: float 
     raise AssertionError(f"Tempo esgotado aguardando: {descricao} (último={ultimo})")
 
 
-def aguardar_status(cliente: ClienteHttpsInseguro, predicado, descricao: str, prazo_s: float = 20.0):
+def aguardar_status(cliente: ClienteHttpsConfiavel, predicado, descricao: str, prazo_s: float = 20.0):
     def _verificar():
         st, _, raw = cliente.request("GET", "/api/simulacao/status")
         if st != 200:
@@ -137,6 +448,7 @@ def aguardar_status(cliente: ClienteHttpsInseguro, predicado, descricao: str, pr
 
 
 def executar(rodar_300s: bool = True):
+    validar_limites_comparacao_float()
     relatorio = {
         "inicio_sp": datetime.now(FUSO_SP_HOST).isoformat(timespec="seconds"),
         "projeto_compose": PROJETO,
@@ -159,23 +471,31 @@ def executar(rodar_300s: bool = True):
             encoding="utf-8",
         )
 
-        env = dict(os.environ)
-        env.update({
+        env_base = dict(os.environ)
+        env_base.update({
             "DADOS_ENV_FILE": str(env_file),
             "DADOS_HTTP_PORT": str(HTTP_PORT),
             "DADOS_HTTPS_PORT": str(HTTPS_PORT),
             "DADOS_CADDY_SITE": "localhost, 127.0.0.1",
             "DADOS_CADDY_TLS": "internal",
             "DADOS_ALLOWED_HOSTS": "localhost;127.0.0.1;[::1]",
-            "DADOS_PROXY_SUBNET": SUBNET,
         })
+        env = dict(env_base)
 
-        # Garante estado limpo do projeto isolado de teste
-        compose(["down", "-v"], env=env, check=False)
+        # Garante estado limpo do projeto isolado de teste antes das verificações
+        compose(["down", "-v"], env=env_base, check=False)
+        limpar_redes_probe_orfas()
 
         try:
+            validar_verificacao_cliente_tls_isolada(Path(tmp))
+            print("OK validação TLS isolada no cliente: CA confiável+localhost aceito; CA não confiável rejeitada; hostname incompatível rejeitado (verify_code=62)")
+
+            validar_selecao_subrede_dinamica()
+            print("OK seleção dinâmica de sub-redes: /24 livre, exclusão em retentativa, rejeição de CIDR inválido/conflitante e zero redes órfãs")
+
             print("1. Subindo containers isolados (web, coletor, etl, caddy)...")
-            compose(["up", "-d"], env=env, timeout=180)
+            env, subrede_teste = subir_compose_com_subrede_dinamica(env_base)
+            relatorio["subrede_teste"] = subrede_teste
             estados = aguardar_saudaveis(["web", "coletor", "etl", "caddy"], env=env, prazo_s=90)
             print("OK todos os 4 containers healthy:", estados)
 
@@ -227,8 +547,13 @@ def executar(rodar_300s: bool = True):
             finally:
                 conn_http.close()
 
+            ca_caddy_pem = extrair_ca_caddy(env, Path(tmp) / "caddy_root_ca.pem")
+            ctx_tls = criar_contexto_tls_confiavel(ca_caddy_pem)
+            validar_tls_caddy(HTTPS_PORT, ctx_tls)
+            print("OK validação TLS contra o Caddy: CA interna aceita para localhost e CA padrão não confiável rejeitada (SSLCertVerificationError)")
+
             base_https = f"https://localhost:{HTTPS_PORT}"
-            vis = ClienteHttpsInseguro(base_https)
+            vis = ClienteHttpsConfiavel(base_https, ctx_tls)
             # SPA estática na mesma origem
             st_idx, hdr_idx, raw_idx = vis.request("GET", "/")
             assert st_idx == 200 and b"DadosEngenharia" in raw_idx, (st_idx, raw_idx[:120])
@@ -237,11 +562,8 @@ def executar(rodar_300s: bool = True):
             _, _, raw_sc = vis.request("GET", "/scalar/v1")
             assert b"Scalar API Reference" not in raw_sc
 
-            # Cookies Secure + HttpOnly + SameSite=Strict via Caddy HTTPS real
-            ctx_raw = ssl.create_default_context()
-            ctx_raw.check_hostname = False
-            ctx_raw.verify_mode = ssl.CERT_NONE
-            conn_tls = HTTPSConnection("localhost", HTTPS_PORT, context=ctx_raw, timeout=10)
+            # Cookies Secure + HttpOnly + SameSite=Strict via Caddy HTTPS real com validação TLS estrita
+            conn_tls = HTTPSConnection("localhost", HTTPS_PORT, context=ctx_tls, timeout=10)
             try:
                 conn_tls.request("GET", "/api/auth/csrf", headers={"Host": f"localhost:{HTTPS_PORT}"})
                 r_c = conn_tls.getresponse()
@@ -280,7 +602,7 @@ def executar(rodar_300s: bool = True):
             assert vis.logout()[0] == 200
             assert vis.request("GET", "/api/simulacao/status")[0] == 401
 
-            op = ClienteHttpsInseguro(base_https)
+            op = ClienteHttpsConfiavel(base_https, ctx_tls)
             assert op.login(USUARIO_OPERADOR, SENHA_OPERADOR)[0] == 200
             assert op.request("POST", "/api/simulacao/parar", enviar_csrf=False)[0] == 400
             assert op.request("POST", "/api/simulacao/parar")[0] == 200
@@ -366,7 +688,9 @@ def executar(rodar_300s: bool = True):
 
             painel_q = aguardar_condicao(painel_com_registro, "ETL processar TXT válido, filtrar >24h e quarentenar inválidos", prazo_s=15)
             reg0 = painel_q["ultimosRegistros"][0]
-            assert reg0["valor"] == 1467.5 and reg0["valorReferencia"] == 1465.0 and reg0["desvioReferencia"] == 2.5, reg0
+            assert_medicao_proxima(reg0["valor"], 1467.5, "valor Linux")
+            assert_medicao_proxima(reg0["valorReferencia"], 1465.0, "valorReferencia Linux")
+            assert_medicao_proxima(reg0["desvioReferencia"], 2.5, "desvioReferencia Linux")
             quarentena = sorted(compose(["exec", "-T", "etl", "ls", "/var/dados_engenharia/quarentena"], env=env).stdout.split())
             assert quarentena == ["02_corrompido.txt", "03_vazio.txt"], quarentena
             # Limpa quarentena de teste e base antes dos testes de simulação
@@ -557,6 +881,7 @@ def executar(rodar_300s: bool = True):
         finally:
             print("Limpando apenas os recursos isolados do projeto de teste dadosengenharia_teste...")
             compose(["down", "-v"], env=env, check=False, timeout=120)
+            limpar_redes_probe_orfas()
 
 
 if __name__ == "__main__":
