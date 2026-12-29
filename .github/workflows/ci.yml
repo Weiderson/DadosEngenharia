@@ -6,6 +6,7 @@ on:
       - main
       - develop
   pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
     branches:
       - main
       - develop
@@ -511,7 +512,7 @@ jobs:
           dotnet sonarscanner end /d:sonar.token="${SONAR_TOKEN}"
 
   ci-status:
-    name: CI · Portão de Qualidade
+    name: ${{ github.event_name == 'pull_request' && 'CI · Portão de Qualidade' || 'CI · Portão de Qualidade (Branch)' }}
     needs:
       - escopo
       - backend-dotnet
@@ -532,6 +533,7 @@ jobs:
           RES_ANGULAR: ${{ needs.frontend-angular.result }}
           RES_PYTHON: ${{ needs.python-etl.result }}
           RES_DOCKER: ${{ needs.docker-homologacao.result }}
+          ALVO_MAIN: ${{ (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') }}
           RES_SONAR: ${{ needs.sonarqube-cloud.result }}
         run: |
           set -euo pipefail
@@ -564,6 +566,11 @@ jobs:
               exit 1
             fi
           done
+
+          if [ "$ALVO_MAIN" = "true" ] && [ "$RES_SONAR" != "success" ]; then
+            echo "::error::A main exige sucesso do SonarQube para alterações de código. Resultado recebido: $RES_SONAR"
+            exit 1
+          fi
 
           if [ "$RES_SONAR" != "success" ] && [ "$RES_SONAR" != "skipped" ]; then
             echo "::error::Job 'sonarqube-cloud' terminou com status '$RES_SONAR'."
