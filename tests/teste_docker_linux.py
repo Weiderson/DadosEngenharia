@@ -10,7 +10,6 @@ Uso:
 """
 from datetime import datetime, timedelta, timezone
 from http.client import HTTPConnection, HTTPSConnection
-from http.cookiejar import CookieJar
 import json
 import os
 from pathlib import Path
@@ -19,13 +18,13 @@ import subprocess
 import sys
 import tempfile
 import time
-from urllib.error import HTTPError
-from urllib.request import HTTPCookieProcessor, HTTPSHandler, Request, build_opener
+from urllib.request import HTTPCookieProcessor, HTTPSHandler, build_opener
 
 FUSO_SP_HOST = timezone(timedelta(hours=-3))
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _auth_helper import (
+    ClienteAutenticado,
     SENHA_OPERADOR,
     SENHA_VISITANTE,
     USUARIO_OPERADOR,
@@ -40,74 +39,23 @@ HTTPS_PORT = 18443
 SUBNET = "172.30.241.0/24"
 
 
-class ClienteHttpsInseguro:
+class ClienteHttpsInseguro(ClienteAutenticado):
     """Cliente HTTPS contra o Caddy local (tls internal) com gerenciamento de cookies e CSRF."""
 
     def __init__(self, base_url: str):
-        self.base_url = base_url.rstrip("/")
+        super().__init__(base_url)
         self.ctx = ssl.create_default_context()
         self.ctx.check_hostname = False
         self.ctx.verify_mode = ssl.CERT_NONE
-        self.cookies = CookieJar()
         self.opener = build_opener(
             HTTPSHandler(context=self.ctx),
             HTTPCookieProcessor(self.cookies),
         )
-        self._csrf_token: str | None = None
-
-    def token_xsrf(self) -> str | None:
-        return self._csrf_token
-
-    def _atualizar_token_json(self, path: str, raw: bytes):
-        if not path.startswith("/api/auth/"):
-            return
-        try:
-            dados = json.loads(raw)
-        except Exception:
-            return
-        if isinstance(dados, dict):
-            tok = dados.get("csrfToken") or dados.get("token")
-            if isinstance(tok, str) and tok:
-                self._csrf_token = tok
-
-    def request(self, method: str, path: str, body: bytes | None = None,
-                headers: dict | None = None, enviar_csrf: bool = True, timeout: float = 15):
-        hdrs = dict(headers or {})
-        if method.upper() in ("POST", "PUT", "PATCH", "DELETE"):
-            if body is None:
-                body = b""
-            if enviar_csrf and "X-XSRF-TOKEN" not in hdrs:
-                tok = self.token_xsrf()
-                if tok:
-                    hdrs["X-XSRF-TOKEN"] = tok
-        req = Request(self.base_url + path, data=body, headers=hdrs, method=method.upper())
-        try:
-            with self.opener.open(req, timeout=timeout) as resp:
-                raw = resp.read()
-                self._atualizar_token_json(path, raw)
-                return resp.status, dict(resp.headers.items()), raw
-        except HTTPError as exc:
-            return exc.code, dict(exc.headers.items()), exc.read()
 
     def obter_csrf(self):
         st, hdrs, raw = self.request("GET", "/api/auth/csrf")
         assert st == 200, (st, raw)
         return json.loads(raw)["token"], hdrs
-
-    def login(self, usuario: str, senha: str, enviar_csrf: bool = True):
-        if enviar_csrf and not self.token_xsrf():
-            self.obter_csrf()
-        payload = json.dumps({"usuario": usuario, "senha": senha}).encode("utf-8")
-        return self.request(
-            "POST",
-            "/api/auth/login",
-            body=payload,
-            headers={"Content-Type": "application/json"},
-            enviar_csrf=enviar_csrf,
-        )
-
-    def logout(self, enviar_csrf: bool = True):
-        return self.request("POST", "/api/auth/logout", enviar_csrf=enviar_csrf)
 
 
 def run(cmd: list[str], env: dict | None = None, check: bool = True, timeout: int = 120) -> subprocess.CompletedProcess:
