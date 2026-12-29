@@ -357,7 +357,11 @@ describe('csrfInterceptor e token antifalsificação em memória', () => {
     expect(auth.obterTokenCsrfAtual()).toBe('tok-operador');
 
     // 2. Troca de usuário concorrente: resposta atrasada do primeiro login não sobrescreve o segundo
-    auth.entrar('visitante', 'senha-vis').subscribe();
+    const eventosLoginAnterior: string[] = [];
+    auth.entrar('visitante', 'senha-vis').subscribe({
+      next: () => eventosLoginAnterior.push('sucesso'),
+      error: (erro: Error) => eventosLoginAnterior.push(erro.message)
+    });
     const reqLoginVisitante = controller.expectOne('/api/auth/login');
     expect(reqLoginVisitante.request.headers.get('X-XSRF-TOKEN')).toBe('tok-operador');
 
@@ -382,6 +386,7 @@ describe('csrfInterceptor e token antifalsificação em memória', () => {
     });
 
     expect(auth.sessao().usuario).toBe('operador');
+    expect(eventosLoginAnterior).toEqual(['A tentativa de login foi substituída por outra sessão.']);
     expect(auth.sessao().nomeExibicao).toBe('Operador Atual');
     expect(auth.obterTokenCsrfAtual()).toBe('tok-operador-2');
 
