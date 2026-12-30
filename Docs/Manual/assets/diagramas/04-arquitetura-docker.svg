@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" role="img" aria-label="Arquitetura Docker do DadosEngenharia">
+<style>text{font-family:'Segoe UI',system-ui,sans-serif}</style>
+<rect x="0" y="0" width="820" height="380" fill="#0a1826" rx="10"/>
+
+    <defs><marker id="dkArr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#7dd3fc"/></marker></defs>
+    <g font-family="Segoe UI, sans-serif" text-anchor="middle" fill="#e2effa" font-size="13">
+      <rect x="20" y="24" width="145" height="68" rx="10" fill="#10263a" stroke="#ffd181"/>
+      <text x="92" y="52" font-weight="700" fill="#ffd181">Navegador</text>
+      <text x="92" y="72" font-size="11.5">HTTPS · mesma origem</text>
+
+      <path d="M165 58 H212" stroke="#7dd3fc" stroke-width="2" marker-end="url(#dkArr)"/>
+
+      <rect x="215" y="14" width="180" height="88" rx="10" fill="#10263a" stroke="#64e5bb"/>
+      <text x="305" y="40" font-weight="700" fill="#64e5bb">caddy (caddy:2-alpine)</text>
+      <text x="305" y="59" font-size="11.5">127.0.0.1:8480 → 80 (308)</text>
+      <text x="305" y="76" font-size="11.5">127.0.0.1:8443 → 443 (TLS)</text>
+      <text x="305" y="92" font-size="11" fill="#9fb9cf">rede_proxy (172.30.240.0/24)</text>
+
+      <path d="M395 58 H452" stroke="#7dd3fc" stroke-width="2" marker-end="url(#dkArr)"/>
+
+      <rect x="455" y="14" width="345" height="88" rx="10" fill="#10263a" stroke="#8acaff"/>
+      <text x="627" y="40" font-weight="700" fill="#8acaff">web (API .NET 10 + Angular wwwroot)</text>
+      <text x="627" y="59" font-size="11.5">Porta interna 8080 (sem ports no host) · UID 1654</text>
+      <text x="627" y="76" font-size="11.5">Auth Cookie Secure · CSRF + sid · Healthcheck /healthz</text>
+      <text x="627" y="92" font-size="11" fill="#9fb9cf">Confia somente em rede_proxy (ProxyReverso)</text>
+
+      <!-- Volume privado de chaves -->
+      <rect x="595" y="142" width="205" height="66" rx="10" fill="#2b1b2e" stroke="#f472b6"/>
+      <text x="697" y="168" font-weight="700" fill="#f9a8d4">Volume dados_chaves</text>
+      <text x="697" y="187" font-size="11.5">/var/dados_engenharia_chaves</text>
+      <text x="697" y="201" font-size="10.5" fill="#fbcfe8">chmod 700 · exclusivo da API</text>
+      <path d="M697 102 V140" stroke="#f472b6" stroke-width="1.8" marker-end="url(#dkArr)"/>
+
+      <!-- Volume compartilhado de telemetria -->
+      <rect x="190" y="142" width="370" height="72" rx="10" fill="#132e35" stroke="#64e5bb"/>
+      <text x="375" y="167" font-weight="700" fill="#64e5bb">Volume compartilhado dados_telemetria</text>
+      <text x="375" y="186" font-size="11.5">/var/dados_engenharia (UID/GID 1654 · chmod 770)</text>
+      <text x="375" y="203" font-size="11" fill="#c7f0e2">TXT · Parquet · heartbeats · .simulacao.lock · .processamento.lock</text>
+      <path d="M510 102 V140" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#dkArr)"/>
+
+      <!-- Containers Python -->
+      <rect x="120" y="264" width="235" height="90" rx="10" fill="#10263a" stroke="#64e5bb"/>
+      <text x="237" y="290" font-weight="700" fill="#64e5bb">coletor (Python 3.13-slim)</text>
+      <text x="237" y="309" font-size="11.5">network_mode: none · UID 1654</text>
+      <text x="237" y="326" font-size="11.5">Gera TXT (NumPy) + coletor.online</text>
+      <text x="237" y="343" font-size="11" fill="#9fb9cf">Healthcheck idade heartbeat ≤ 15 s</text>
+
+      <rect x="395" y="264" width="265" height="90" rx="10" fill="#10263a" stroke="#64e5bb"/>
+      <text x="527" y="290" font-weight="700" fill="#64e5bb">etl (Python 3.13-slim)</text>
+      <text x="527" y="309" font-size="11.5">network_mode: none · UID 1654</text>
+      <text x="527" y="326" font-size="11.5">Polars + NumPy · Parquet 24h · quarentena</text>
+      <text x="527" y="343" font-size="11" fill="#9fb9cf">Healthcheck idade processador.online ≤ 15 s</text>
+
+      <path d="M265 264 V216" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#dkArr)"/>
+      <path d="M485 264 V216" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#dkArr)"/>
+    </g>
+  </svg>
