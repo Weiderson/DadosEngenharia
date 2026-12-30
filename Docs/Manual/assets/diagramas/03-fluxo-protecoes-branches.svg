@@ -1,0 +1,93 @@
+<svg font-size="17" fill="#183450" id="fluxo-protecoes" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1230" role="img" aria-labelledby="titulo-fluxo-protecoes">
+<style>text{font-family:'Segoe UI',system-ui,sans-serif;text-anchor:middle}</style>
+<rect x="0" y="0" width="640" height="1230" fill="#eff6ff" rx="10"/>
+
+            <title id="titulo-fluxo-protecoes">Fluxo de desenvolvimento com proteções da develop e main, validações do GitHub Actions e SonarQube e etapas futuras no GHCR e AWS.</title>
+            <defs>
+              <marker id="setaProt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 0L10 5L0 10Z" fill="#3b5573"/>
+              </marker>
+            </defs>
+            <!-- Etapas implementadas / ativas -->
+            <rect x="40" y="12" width="330" height="46" rx="10" fill="#e5f3ff" stroke="#2563eb" stroke-width="1.7"/>
+            <text x="205" y="40" font-size="15" font-weight="600" fill="#0f3a66">Desenvolvimento local</text>
+            <path d="M205 58v24" stroke="#3b5573" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
+
+            <rect x="40" y="84" width="330" height="46" rx="10" fill="#e5f3ff" stroke="#2563eb" stroke-width="1.7"/>
+            <text x="205" y="112" font-size="15" font-weight="600" fill="#0f3a66">Branch de trabalho</text>
+            <path d="M205 130v24" stroke="#3b5573" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
+
+            <rect x="40" y="156" width="330" height="46" rx="10" fill="#e5f3ff" stroke="#2563eb" stroke-width="1.7"/>
+            <text x="205" y="184" font-size="15" font-weight="600" fill="#0f3a66">Pull Request para develop</text>
+            <path d="M205 202v24" stroke="#3b5573" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
+
+            <rect x="40" y="228" width="330" height="46" rx="10" fill="#e5f3ff" stroke="#2563eb" stroke-width="1.7"/>
+            <text x="205" y="256" font-size="15" font-weight="600" fill="#0f3a66">GitHub Actions</text>
+            <path d="M205 274v24" stroke="#3b5573" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
+
+            <!-- Decisão 1: Portão de Qualidade -->
+            <path d="M205 300L348 358L205 416L62 358Z" fill="#fff7df" stroke="#b7801e" stroke-width="2"/>
+            <text x="205" y="353" font-size="14.5" font-weight="700" fill="#5c3d06">Portão de Qualidade</text>
+            <text x="205" y="373" font-size="14.5" font-weight="700" fill="#5c3d06">aprovado?</text>
+
+            <!-- Ramo Não 1 -> Corrigir alterações -> volta para Branch de trabalho -->
+            <path d="M348 358H432" stroke="#b42318" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
+            <text x="388" y="348" font-size="13.5" font-weight="700" fill="#b42318">Não</text>
+            <rect x="434" y="335" width="184" height="46" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="1.7"/>
+            <text x="526" y="363" font-size="14.5" font-weight="600" fill="#7f1d1d">Corrigir alterações</text>
+            <path d="M526 335V107H372" stroke="#b42318" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
+
+            <!-- Ramo Sim 1 -->
+            <path d="M205 416v30" stroke="#14783d" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
+            <text x="228" y="437" font-size="13.5" font-weight="700" fill="#14783d">Sim</text>
+
+            <rect x="40" y="448" width="330" height="46" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.7"/>
+            <text x="205" y="476" font-size="15" font-weight="600" fill="#14532d">Merge na develop (Protecao-develop)</text>
+            <path d="M205 494v24" stroke="#3b5573" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
+
+            <rect x="40" y="520" width="330" height="46" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.7"/>
+            <text x="205" y="548" font-size="15" font-weight="600" fill="#78350f">Homologação e validação</text>
+            <path d="M205 566v24" stroke="#3b5573" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
+
+            <rect x="40" y="592" width="330" height="46" rx="10" fill="#e5f3ff" stroke="#2563eb" stroke-width="1.7"/>
+            <text x="205" y="620" font-size="15" font-weight="600" fill="#0f3a66">Pull Request para main</text>
+            <path d="M205 638v24" stroke="#3b5573" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
+
+            <rect x="40" y="664" width="330" height="52" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.7"/>
+            <text x="205" y="687" font-size="15" font-weight="600" fill="#0f3a66">GitHub Actions e SonarQube</text>
+            <text x="205" y="706" font-size="12" fill="#1e40af">(análise via Actions ativa na main)</text>
+            <path d="M205 716v24" stroke="#3b5573" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
+
+            <!-- Decisão 2: Verificações aprovadas? -->
+            <path d="M205 742L348 800L205 858L62 800Z" fill="#fff7df" stroke="#b7801e" stroke-width="2"/>
+            <text x="205" y="795" font-size="14.5" font-weight="700" fill="#5c3d06">Verificações</text>
+            <text x="205" y="815" font-size="14.5" font-weight="700" fill="#5c3d06">aprovadas?</text>
+
+            <!-- Ramo Não 2 -> sobe para Corrigir alterações -->
+            <path d="M348 800H526V383" stroke="#b42318" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
+            <text x="410" y="790" font-size="13.5" font-weight="700" fill="#b42318">Não</text>
+
+            <!-- Ramo Sim 2 -->
+            <path d="M205 858v30" stroke="#14783d" stroke-width="2" fill="none" marker-end="url(#setaProt)"/>
+            <text x="228" y="879" font-size="13.5" font-weight="700" fill="#14783d">Sim</text>
+
+            <rect x="40" y="890" width="330" height="46" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.7"/>
+            <text x="205" y="918" font-size="15" font-weight="600" fill="#14532d">Merge na main (Protecao-main)</text>
+            <path d="M205 936v32" stroke="#64748b" stroke-width="2" stroke-dasharray="6,4" fill="none" marker-end="url(#setaProt)"/>
+
+            <!-- Etapas futuras / planejadas (tracejado) -->
+            <rect x="40" y="970" width="330" height="54" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.8" stroke-dasharray="7,4"/>
+            <text x="205" y="993" font-size="15" font-weight="600" fill="#334155">Publicação das imagens Docker</text>
+            <text x="205" y="1013" font-size="12" fill="#475569">Etapa futura · GHCR por digest imutável</text>
+            <path d="M205 1024v32" stroke="#64748b" stroke-width="2" stroke-dasharray="6,4" fill="none" marker-end="url(#setaProt)"/>
+
+            <rect x="40" y="1058" width="330" height="54" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.8" stroke-dasharray="7,4"/>
+            <text x="205" y="1081" font-size="15" font-weight="600" fill="#334155">Implantação na AWS</text>
+            <text x="205" y="1101" font-size="12" fill="#475569">Etapa futura · avaliação e deploy na EC2</text>
+
+            <!-- Nota inferior dentro do diagrama -->
+            <rect x="40" y="1136" width="578" height="76" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+            <text x="329" y="1161" font-size="13.5" font-weight="700" fill="#15385b">Resumo visual do estado atual (28/12/2026)</text>
+            <text x="329" y="1182" font-size="12.5" fill="#334155">Caixas sólidas: fluxo e regras Protecao-develop / Protecao-main ativos no GitHub.</text>
+            <text x="329" y="1201" font-size="12.5" fill="#475569">Caixas tracejadas: publicação no GHCR e implantação na AWS permanecem planejadas.</text>
+          </svg>

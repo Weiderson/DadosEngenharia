@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 270" role="img" aria-label="Fluxo implementado na branch atualizacoes-v2">
+<style>text{font-family:'Segoe UI',system-ui,sans-serif}</style>
+<rect x="0" y="0" width="860" height="270" fill="#091623" rx="10"/>
+
+          <defs>
+            <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+              <path d="M0 0 L6 3 L0 6Z" fill="#7dd3fc"/>
+            </marker>
+          </defs>
+          <g font-family="Segoe UI, sans-serif" text-anchor="middle" fill="#e2effa" font-size="13">
+            <!-- Linha 1: Dados -->
+            <rect x="10" y="18" width="125" height="60" rx="8" fill="#10263a" stroke="#64e5bb"/>
+            <text x="72" y="42" font-weight="700" fill="#64e5bb">sensores.json</text>
+            <text x="72" y="61" font-size="11.5">Catálogo + base</text>
+
+            <path d="M135 48 H162" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <rect x="165" y="18" width="135" height="60" rx="8" fill="#10263a" stroke="#64e5bb"/>
+            <text x="232" y="42" font-weight="700" fill="#64e5bb">coletor_dados.py</text>
+            <text x="232" y="61" font-size="11.5">NumPy · 3 leituras/2s</text>
+
+            <path d="M300 48 H327" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <rect x="330" y="18" width="105" height="60" rx="8" fill="#232042" stroke="#9e8ef0"/>
+            <text x="382" y="42" font-weight="700" fill="#c7bfff">entrada/*.txt</text>
+            <text x="382" y="61" font-size="11.5">.tmp → replace</text>
+
+            <path d="M435 48 H462" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <rect x="465" y="18" width="145" height="60" rx="8" fill="#10263a" stroke="#64e5bb"/>
+            <text x="537" y="42" font-weight="700" fill="#64e5bb">processar_dados</text>
+            <text x="537" y="61" font-size="11.5">Polars + NumPy · 24h</text>
+
+            <path d="M610 48 H637" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <rect x="640" y="18" width="105" height="60" rx="8" fill="#232042" stroke="#9e8ef0"/>
+            <text x="692" y="42" font-weight="700" fill="#c7bfff">Parquet (9 cols)</text>
+            <text x="692" y="61" font-size="11.5">+ Ref / Desvio</text>
+
+            <path d="M745 48 H772" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <rect x="775" y="18" width="75" height="175" rx="8" fill="#10263a" stroke="#ffd181"/>
+            <text x="812" y="95" font-weight="700" fill="#ffd181">Angular</text>
+            <text x="812" y="114" font-size="11">Signals</text>
+            <text x="812" y="130" font-size="11">Chart.js</text>
+            <text x="812" y="146" font-size="11">ETag 304</text>
+
+            <!-- Linha 2: Controle & API -->
+            <rect x="165" y="128" width="160" height="65" rx="8" fill="#132e35" stroke="#38a97a"/>
+            <text x="245" y="152" font-weight="700" fill="#86efac">Heartbeats</text>
+            <text x="245" y="170" font-size="11.5">coletor.online / processador.online</text>
+            <text x="245" y="185" font-size="11">tolerância 10 s</text>
+
+            <rect x="370" y="128" width="205" height="65" rx="8" fill="#10263a" stroke="#88c7ff"/>
+            <text x="472" y="152" font-weight="700" fill="#88c7ff">MonitorSimulacao (.NET)</text>
+            <text x="472" y="170" font-size="11.5">250 ms · 300 s · simulacao.restante</text>
+            <text x="472" y="185" font-size="11">pausa / retomada sem navegador</text>
+
+            <rect x="610" y="128" width="135" height="65" rx="8" fill="#10263a" stroke="#88c7ff"/>
+            <text x="677" y="152" font-weight="700" fill="#88c7ff">Controllers API</text>
+            <text x="677" y="170" font-size="11.5">/simulacao/*</text>
+            <text x="677" y="185" font-size="11">/registrosparquet</text>
+
+            <path d="M232 78 V126" stroke="#7dd3fc" stroke-width="1.6" marker-end="url(#arr)"/>
+            <path d="M510 78 V105 H285 V126" fill="none" stroke="#7dd3fc" stroke-width="1.6" marker-end="url(#arr)"/>
+            <path d="M325 160 H367" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+            <path d="M575 160 H607" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+            <path d="M692 78 V126" stroke="#7dd3fc" stroke-width="1.6" marker-end="url(#arr)"/>
+            <path d="M745 160 H772" stroke="#7dd3fc" stroke-width="1.8" marker-end="url(#arr)"/>
+
+            <!-- Travas -->
+            <rect x="10" y="218" width="840" height="38" rx="8" fill="#1a1f2e" stroke="#475569"/>
+            <text x="430" y="241" font-size="12" fill="#cbd5e1">Travas: <tspan fill="#64e5bb" font-weight="700">.simulacao.lock</tspan> (estado, heartbeats, TXT, abertura Parquet) · <tspan fill="#ffd181" font-weight="700">.processamento.lock</tspan> (ETL, Parquet, arquivamento, limpeza 409)</text>
+          </g>
+        </svg>

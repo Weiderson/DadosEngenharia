@@ -1,0 +1,63 @@
+<svg viewBox="0 0 880 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama da Gravação Atômica entre Python e C#">
+<style>text{font-family:'Segoe UI',system-ui,sans-serif}</style>
+<rect x="0" y="0" width="880" height="350" fill="#f8fafc" rx="10"/>
+
+          <defs>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+            </marker>
+            <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+            </marker>
+            <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#6d28d9"/>
+            </marker>
+          </defs>
+
+          <rect x="15" y="15" width="230" height="320" rx="10" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+          <text x="130" y="42" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#1e3a8a">PRODUTOR (ETL Python)</text>
+
+          <rect x="275" y="15" width="330" height="320" rx="10" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5"/>
+          <text x="440" y="42" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#14532d">SISTEMA DE ARQUIVOS (Pasta Dados)</text>
+
+          <rect x="635" y="15" width="230" height="320" rx="10" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1.5"/>
+          <text x="750" y="42" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#4c1d95">CONSUMIDOR (Backend C#)</text>
+
+          <rect x="35" y="70" width="190" height="75" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="130" y="94" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#1d4ed8">Passo 1: Gravação Lenta</text>
+          <text x="130" y="113" text-anchor="middle" font-family="monospace" font-size="11" fill="#334155">write_parquet(arquivo_tmp)</text>
+          <text x="130" y="131" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#64748b">Escreve janela de 24h no tmp</text>
+
+          <rect x="305" y="70" width="270" height="75" rx="8" fill="#fefce8" stroke="#eab308" stroke-width="1.5" stroke-dasharray="5,3"/>
+          <text x="440" y="94" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#854d0e">dados_campo.tmp.parquet</text>
+          <text x="440" y="113" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#713f12">Área de preparação (Staging em disco)</text>
+          <text x="440" y="131" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#713f12">O C# ignora completamente este arquivo</text>
+
+          <line x1="225" y1="107" x2="297" y2="107" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+          <rect x="35" y="205" width="190" height="80" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+          <text x="130" y="229" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#15803d">Passo 2: Troca Atômica</text>
+          <text x="130" y="248" text-anchor="middle" font-family="monospace" font-size="11" fill="#334155">os.replace(tmp, arquivo)</text>
+          <text x="130" y="266" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#64748b">Renomeia ponteiro em &lt; 1ms</text>
+
+          <path d="M 440 145 L 440 197" stroke="#15803d" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+          <rect x="355" y="157" width="170" height="24" rx="4" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+          <text x="440" y="173" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#166534">Substituição Instantânea</text>
+
+          <line x1="225" y1="245" x2="297" y2="245" stroke="#15803d" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+          <rect x="305" y="205" width="270" height="80" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="2"/>
+          <text x="440" y="229" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#14532d">dados_campo.parquet</text>
+          <text x="440" y="248" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#166534">Arquivo Oficial (Últimas 24h íntegras)</text>
+          <text x="440" y="266" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#475569">Tamanho controlado (&lt; 1 MB)</text>
+
+          <rect x="655" y="135" width="190" height="120" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="750" y="160" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#5b21b6">DadosEngenharia.Server</text>
+          <text x="750" y="180" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#334155">Leitura simultânea segura</text>
+          <text x="750" y="198" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#334155">• Sem arquivo pela metade</text>
+          <text x="750" y="215" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#334155">• Baixa latência de leitura</text>
+          <text x="750" y="232" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#334155">• Zero bloqueio de escrita</text>
+
+          <line x1="655" y1="225" x2="583" y2="235" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-purple)"/>
+          <text x="615" y="215" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold" fill="#5b21b6">Lê</text>
+        </svg>

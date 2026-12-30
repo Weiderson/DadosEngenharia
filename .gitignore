@@ -48,3 +48,6 @@ coverage/
 !.env.docker.example
 appsettings.Local.json
 DadosEngenharia.Server/appsettings.Local.json
+
+# Versões HTML locais dos manuais (documentação versionada em Markdown)
+/Docs/HTML/
